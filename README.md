@@ -25,7 +25,7 @@ Construído sobre o **Faro** (`joaovitormarquesdev/faro`) como core/painel, com 
 ## Deploy rápido (VPS)
 
 ```bash
-git clone https://github.com/SEU_USUARIO/vektor.git /opt/vektor
+git clone https://github.com/Sitos-Digital/Vektor.git /opt/vektor
 cd /opt/vektor
 # edite forks.env (forks vektor-faro/vektor-sellbird)
 make setup          # cria .env, clona vendor/ e aplica patches

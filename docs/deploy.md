@@ -165,66 +165,39 @@ docker compose version
 > O Docker publica portas via iptables, então confirme com
 > `sudo ss -lntp` que só 22/80/443 estão expostos.
 
-## 4. Clonar o vektor e criar os forks
+## 4. Clonar o vektor e usar os forks da org
 
 ```bash
 sudo mkdir -p /opt/vektor
 sudo chown vektor:vektor /opt/vektor
-git clone https://github.com/SEU_USUARIO/vektor.git /opt/vektor
+git clone https://github.com/Sitos-Digital/Vektor.git /opt/vektor
 cd /opt/vektor
 ```
 
-Crie **dois forks separados** no GitHub (D17/D42):
+Os dois forks já estão na organização **Sitos-Digital** (D17/D42). A branch
+`vektor` de cada um contém o commit pinado com os patches já commitados:
 
-| Fork | Upstream | Papel |
+| Fork | Upstream | Branch/ref |
 | :--- | :--- | :--- |
-| `vektor-faro` | `joaovitormarquesdev/faro` (AGPL-3.0) | painel/API; recebe os patches de `patches/faro/` |
-| `vektor-sellbird` | `ethanplusai/sellbird` (AGPL-3.0) | fora do compose da v1; patches de `patches/sellbird/` |
+| [`Sitos-Digital/vektor-faro`](https://github.com/Sitos-Digital/vektor-faro) | `joaovitormarquesdev/faro` (AGPL-3.0) | `vektor` — `2c86dad224c4d1d017ce72e253b889795c0f8954` |
+| [`Sitos-Digital/vektor-sellbird`](https://github.com/Sitos-Digital/vektor-sellbird) | `ethanplusai/sellbird` (AGPL-3.0) | `vektor` — `19fe456c38bebef34deaa1495cb1c5e6976b3f72` |
 
-Edite [`forks.env`](../forks.env) com as URLs dos seus forks e o commit/tag
-pinado:
-
-```bash
-FARO_REPO="git@github.com:SEU_USUARIO/vektor-faro.git"
-FARO_REF="<sha-do-fork-com-os-patches>"
-SELLBIRD_REPO="git@github.com:SEU_USUARIO/vektor-sellbird.git"
-SELLBIRD_REF="v0.5.0"
-```
-
-Se o fork ainda não existir, o bootstrap usa o upstream no commit verificado
-(`33ecb43`, v0.4.0) e aplica os patches localmente. Isso serve para testar,
-mas **não** substitui o fork: o patch precisa ser commitado nele.
-
-Criando o fork do Faro e levando o primeiro patch:
+O [`forks.env`](../forks.env) já aponta para os dois. Só altere se for usar
+outra organização:
 
 ```bash
-# no seu micro, com o fork já criado no GitHub
-git clone https://github.com/joaovitormarquesdev/faro.git ../vektor-faro
-cd ../vektor-faro
-git remote rename origin upstream
-git remote add origin git@github.com:SEU_USUARIO/vektor-faro.git
-git checkout -b main 33ecb436adae87399bf8a8e969bebbb0a4402af9
-
-# aplica o patch que já vem no vektor e commita no fork
-git apply /caminho/para/vektor/patches/faro/0001-dockerignore.patch
-git add .dockerignore
-git commit -m "build: adiciona .dockerignore"
-git push -u origin main
+FARO_REPO="https://github.com/Sitos-Digital/vektor-faro.git"
+FARO_REF="2c86dad224c4d1d017ce72e253b889795c0f8954"
+SELLBIRD_REPO="https://github.com/Sitos-Digital/vektor-sellbird.git"
+SELLBIRD_REF="19fe456c38bebef34deaa1495cb1c5e6976b3f72"
 ```
 
-O `FARO_REF` passa a ser o SHA desse commit no fork. Para o Sellbird, o mesmo
-processo sobre `v0.5.0`, mas ele **não entra no compose**:
-
-```bash
-git clone --branch v0.5.0 https://github.com/ethanplusai/sellbird.git ../vektor-sellbird
-cd ../vektor-sellbird
-git remote rename origin upstream
-git remote add origin git@github.com:SEU_USUARIO/vektor-sellbird.git
-git push -u origin v0.5.0:main
-```
+O `make setup` clona o fork no ref pinado e confirma que os patches já estão
+aplicados. O Sellbird fica fora do compose da v1; `CLONE_SELLBIRD=1` só é
+necessário para preparar o fork.
 
 Patches futuros: commit no fork, `git format-patch -1 --stdout > patches/faro/000N-slug.patch`,
-`make update-forks && make build`.
+atualize `FARO_REF` e rode `make update-forks && make build`.
 
 > `vendor/` é descartável e está no `.gitignore`. Nunca edite `vendor/faro`
 > para valer; a mudança some no próximo `make update-forks`.
