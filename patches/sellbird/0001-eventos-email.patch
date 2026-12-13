@@ -1,0 +1,117 @@
+diff --git a/docs/events.md b/docs/events.md
+index 8c4179b..b318fad 100644
+--- a/docs/events.md
++++ b/docs/events.md
+@@ -1,6 +1,6 @@
+ # Events and webhooks
+ 
+-Sellbird can tell another tool the moment something happens to a person. Four
++Sellbird can tell another tool the moment something happens to a person. Six
+ events exist:
+ 
+ | Event | When |
+@@ -9,6 +9,8 @@ events exist:
+ | `reply.received` | Someone writes back |
+ | `meeting.booked` | A meeting is booked with someone |
+ | `stage.changed` | Someone moves to another stage |
++| `email.sent` | An outbox email left the mailbox |
++| `email.bounced` | A bounce was matched to a sent email |
+ 
+ Every event is recorded in the local database in the same write as the change
+ it describes, whether or not anything is listening. The dashboard shows them
+@@ -22,7 +24,7 @@ Add an endpoint to `sellbird.yaml` (or `sellbird.local.yaml`):
+ webhooks:
+   - url: https://hooks.example.com/sellbird
+     secret_env: SELLBIRD_WEBHOOK_SECRET
+-    events: [reply.received, meeting.booked]   # leave out for all four
++    events: [reply.received, meeting.booked]   # leave out for all six
+ ```
+ 
+ and put a long random value in `.env`:
+@@ -60,7 +62,9 @@ A `POST` with a JSON body:
+ `data.person` is on every event. `reply.received` adds `intent`, `text`,
+ `conversation_id` and `needs_you`; `meeting.booked` adds `meeting` (with
+ `starts_at`, which may be null) and `emails_cancelled`; `lead.created` adds
+-`found_via`.
++`found_via`; `email.sent` adds `campaign_id`, `step`, `kind`, `subject`,
++`message_id`, `sent_at`, `mailbox_id` and `provider`; `email.bounced` adds
++`email`, `message_id` and `subject` (only when the bounce matches a prospect).
+ 
+ Headers: `Sellbird-Event` (the type), `Sellbird-Delivery` (the event id, the
+ same on every retry, so use it to ignore duplicates) and `Sellbird-Signature`.
+diff --git a/sellbird/agents/handler.py b/sellbird/agents/handler.py
+index 5a4efdc..7b98b0e 100644
+--- a/sellbird/agents/handler.py
++++ b/sellbird/agents/handler.py
+@@ -1348,6 +1348,15 @@ class Handler:
+                 f"Handler: BOUNCE for {prospect.email} — marked invalid, "
+                 f"cancelled {cancelled} queued email(s)."
+             )
++            try:
++                await self.state.record_event("email.bounced", {
++                    "person": await self.state.person_for_event(prospect.id),
++                    "email": prospect.email,
++                    "message_id": msg.in_reply_to or "",
++                    "subject": msg.subject or "",
++                })
++            except Exception as e:
++                logger.warning(f"Handler: could not record the email.bounced event: {type(e).__name__}")
+         else:
+             logger.warning(
+                 f"Handler: bounce received ({msg.subject[:60]}) but couldn't "
+diff --git a/sellbird/agents/sender.py b/sellbird/agents/sender.py
+index 644f1bf..795f661 100644
+--- a/sellbird/agents/sender.py
++++ b/sellbird/agents/sender.py
+@@ -1227,6 +1227,22 @@ class Sender:
+             if prospect.status in ("new", "queued"):
+                 await self.state.update_prospect_status(prospect.id, "contacted")
+ 
++            # Tell whoever is listening (vektor uses this for outreach_touches).
++            try:
++                await self.state.record_event("email.sent", {
++                    "person": await self.state.person_for_event(prospect.id),
++                    "campaign_id": item.get("campaign_id") or "",
++                    "step": item.get("step"),
++                    "kind": item.get("kind") or "",
++                    "subject": item.get("subject") or "",
++                    "message_id": result.message_id or "",
++                    "sent_at": now_iso,
++                    "mailbox_id": note_inbox.get("mailbox_id") or "",
++                    "provider": note_inbox.get("provider") or "",
++                })
++            except Exception as e:
++                logger.warning(f"Sender: could not record the email.sent event: {type(e).__name__}")
++
+             # A sent reply belongs in its conversation thread.
+             if item["kind"] == "reply" and item.get("conversation_id"):
+                 try:
+diff --git a/sellbird/events.py b/sellbird/events.py
+index df2d55d..130a91b 100644
+--- a/sellbird/events.py
++++ b/sellbird/events.py
+@@ -1,11 +1,13 @@
+ """Events other tools can listen to.
+ 
+-Four things happen to a person that another tool may want to know about:
++Six things happen to a person that another tool may want to know about:
+ 
+ - ``lead.created``     a new person was added
+ - ``reply.received``   someone wrote back
+ - ``meeting.booked``   a meeting was booked with someone
+ - ``stage.changed``    someone moved to another stage
++- ``email.sent``       an outbox email left the mailbox
++- ``email.bounced``    a bounce was matched to a sent email
+ 
+ Every one is written to the ``events`` table the moment it happens, in the
+ same write as the change itself, so an event can't be lost between the change
+@@ -42,7 +44,8 @@ from urllib.parse import urlparse
+ 
+ logger = logging.getLogger("sellbird.events")
+ 
+-EVENT_TYPES = ("lead.created", "reply.received", "meeting.booked", "stage.changed")
++EVENT_TYPES = ("lead.created", "reply.received", "meeting.booked", "stage.changed",
++               "email.sent", "email.bounced")
+ TEST_EVENT = "test.ping"
+ API_VERSION = "2026-11-22"
+ SIGNATURE_HEADER = "Sellbird-Signature"

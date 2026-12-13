@@ -1,0 +1,43 @@
+# vektor — reverse proxy do painel (profile `proxy`).
+# Ative com: docker compose --profile proxy up -d
+#
+# O DNS do painel aponta para a VPS. O desafio HTTP-01 é forçado para
+# funcionar também com o proxy laranja da Cloudflare; se usar Cloudflare
+# Tunnel ou DNS-01, ajuste/remova o bloco `tls`.
+#
+# Não usamos `trusted_proxies cloudflare`: a distribuição padrão do Caddy só
+# traz o módulo `static`. Se precisar do IP real atrás da Cloudflare, troque
+# por `trusted_proxies static <CIDRs da Cloudflare>` (doc do Caddy).
+{
+	email {$ACME_EMAIL:admin@example.com}
+}
+
+{$PAINEL_DOMINIO:localhost} {
+	encode zstd gzip
+
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+
+	reverse_proxy sistema:3000 {
+		transport http {
+			read_timeout 360s
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

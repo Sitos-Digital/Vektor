@@ -1,0 +1,32 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# forks vendorizados (make setup) — nunca comitar
+vendor/*
+!vendor/README.md
+
+# backups e logs locais
+backups/
+logs/
+*.dump
+*.dump.part
+*.dump.sha256
+*.tar.gz
+
+# node / builds
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+
+# dados locais e logs
+data/
+*.log
+npm-debug.log*
+
+# sistema
+.DS_Store
+Thumbs.db
+.playwright-mcp/

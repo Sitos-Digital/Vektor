@@ -1,0 +1,23 @@
+{
+  "nicho": "estetica",
+  "nome": "Estética e beleza",
+  "camposObrigatorios": [],
+  "camposOpcionais": [
+    "procedimentos",
+    "profissionais",
+    "horarios",
+    "instagram",
+    "endereco",
+    "bairro",
+    "cidade"
+  ],
+  "secoes": [
+    { "id": "hero", "titulo": "Cuidado que combina com você", "obrigatoria": true },
+    { "id": "procedimentos", "titulo": "Procedimentos", "obrigatoria": false },
+    { "id": "profissionais", "titulo": "Quem cuida de você", "obrigatoria": false },
+    { "id": "local", "titulo": "Onde estamos", "obrigatoria": true },
+    { "id": "contato", "titulo": "Agende seu horário", "obrigatoria": true }
+  ],
+  "cta": "Agendar pelo WhatsApp",
+  "observacoes": "Nunca publique foto de pessoa. Procedimentos só entram se vierem do lead ou do contrato."
+}

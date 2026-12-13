@@ -1,0 +1,29 @@
+diff --git a/.dockerignore b/.dockerignore
+new file mode 100644
+index 0000000..8f84c00
+--- /dev/null
++++ b/.dockerignore
+@@ -0,0 +1,23 @@
++# Contexto de build do Faro: segredos, estado local e artefatos fora da imagem.
++.git
++.gitignore
++node_modules
++.next
++.next-*
++out
++*.tsbuildinfo
++next-env.d.ts
++.env
++.env.*
++!.env.example
++dados/
++public/uploads/
++src/generated/
++prisma/schema.prisma
++servicos/*/node_modules
++servicos/*/.local
++servicos/*/.env
++servicos/whatsapp/.sessao
++servicos/voz/.vozes
++*.log
++.DS_Store

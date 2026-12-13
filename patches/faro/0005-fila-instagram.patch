@@ -1,0 +1,276 @@
+diff --git a/src/acoes/instagram.ts b/src/acoes/instagram.ts
+new file mode 100644
+index 0000000..fca016c
+--- /dev/null
++++ b/src/acoes/instagram.ts
+@@ -0,0 +1,30 @@
++"use server";
++
++import { revalidatePath } from "next/cache";
++
++import { db } from "@/lib/db";
++import { registrarEvento } from "@/lib/negocios";
++import { exigirUsuario } from "@/lib/sessao";
++
++/** Marca o DM do Instagram como enviado (D6: sempre assistido por humano). */
++export async function marcarInstagramEnviado(form: FormData) {
++  const usuario = await exigirUsuario();
++  const id = String(form.get("id") ?? "").trim();
++  if (!id) return;
++
++  const item = await db.instagramQueue.findUnique({ where: { id }, select: { negocioId: true, enviadoEm: true } });
++  if (!item || item.enviadoEm) return;
++
++  await db.instagramQueue.update({ where: { id }, data: { enviadoEm: new Date() } });
++  await db.negocio.update({ where: { id: item.negocioId }, data: { subestado: "sem_resposta" } });
++  await registrarEvento({
++    negocioId: item.negocioId,
++    agente: "VOCE",
++    agenteNome: usuario.nome,
++    tipo: "MENSAGEM_ENVIADA",
++    texto: "DM do Instagram marcada como enviada na fila assistida.",
++  });
++
++  revalidatePath("/instagram");
++  revalidatePath("/esteira");
++}
+diff --git a/src/app/(painel)/instagram/page.tsx b/src/app/(painel)/instagram/page.tsx
+new file mode 100644
+index 0000000..fef937f
+--- /dev/null
++++ b/src/app/(painel)/instagram/page.tsx
+@@ -0,0 +1,86 @@
++import Link from "next/link";
++
++import { marcarInstagramEnviado } from "@/acoes/instagram";
++import { Cabecalho, Vazio } from "@/components/ui";
++import { Icone } from "@/components/icones";
++import { db } from "@/lib/db";
++
++export const metadata = { title: "Fila Instagram" };
++export const dynamic = "force-dynamic";
++
++export default async function FilaInstagram() {
++  const itens = await db.instagramQueue.findMany({
++    where: { enviadoEm: null },
++    orderBy: { criadoEm: "asc" },
++    take: 200,
++    include: {
++      negocio: {
++        select: {
++          id: true,
++          nome: true,
++          instagram: true,
++          cidade: true,
++          previas: { orderBy: { criadoEm: "desc" }, take: 1, select: { slug: true, linkPublico: true } },
++        },
++      },
++    },
++  });
++
++  return (
++    <>
++      <Cabecalho
++        sobre="Operação"
++        titulo="Fila Instagram"
++        sub="DM sempre assistido: copie o texto, abra o print da prévia e marque como enviado depois de mandar no Instagram."
++        acoes={<Link href="/esteira" className="btn btn-linha">Voltar à esteira</Link>}
++      />
++
++      {itens.length ? (
++        <div className="grid gap-4">
++          {itens.map((item) => {
++            const previa = item.negocio.previas[0];
++            const print = item.printUrl ?? previa?.linkPublico ?? (previa ? `/p/${previa.slug}` : null);
++            return (
++              <article key={item.id} className="flex flex-col gap-4 rounded-[16px] border border-linha bg-superficie p-4 shadow-[var(--sombra)] sm:p-5">
++                <div className="flex flex-wrap items-start justify-between gap-3">
++                  <div>
++                    <h2 className="text-lg font-semibold text-tinta">{item.negocio.nome}</h2>
++                    <p className="text-sm text-tinta-2">
++                      {[item.negocio.cidade, item.negocio.instagram].filter(Boolean).join(" · ") || "Sem cidade/Instagram"}
++                    </p>
++                  </div>
++                  <Link href={`/negocios/${item.negocio.id}`} className="btn btn-linha btn-sm">
++                    Abrir ficha
++                  </Link>
++                </div>
++
++                <textarea readOnly value={item.texto} rows={5} className="campo font-mono text-sm" aria-label="Copy do Instagram" />
++
++                <div className="flex flex-wrap items-center gap-2">
++                  {print ? (
++                    <a href={print} target="_blank" rel="noreferrer" className="btn btn-linha btn-sm">
++                      <Icone nome="link" /> Abrir print/prévia
++                    </a>
++                  ) : (
++                    <span className="text-sm text-tinta-3">Sem prévia publicada para este lead.</span>
++                  )}
++                  <form action={marcarInstagramEnviado}>
++                    <input type="hidden" name="id" value={item.id} />
++                    <button type="submit" className="btn btn-acao btn-sm">Marcar como enviado</button>
++                  </form>
++                </div>
++              </article>
++            );
++          })}
++        </div>
++      ) : (
++        <Vazio
++          icone="instagram"
++          titulo="Nada na fila"
++          texto="Quando um lead ficar sem resposta no WhatsApp, o Agente de Copy enfileira a copy do Instagram aqui."
++          acao={<Link href="/esteira" className="btn btn-acao btn-sm">Abrir a esteira</Link>}
++        />
++      )}
++    </>
++  );
++}
+diff --git a/src/app/(painel)/layout.tsx b/src/app/(painel)/layout.tsx
+index c79c096..347094f 100644
+--- a/src/app/(painel)/layout.tsx
++++ b/src/app/(painel)/layout.tsx
+@@ -16,10 +16,11 @@ async function sair() {
+ 
+ export default async function LayoutPainel({ children }: { children: React.ReactNode }) {
+   const usuario = await exigirUsuario();
+-  const [geral, resumo, naoLidas] = await Promise.all([
++  const [geral, resumo, naoLidas, filaInstagram] = await Promise.all([
+     configGeral(),
+     resumoIntegracoes(),
+     db.negocio.count({ where: { etapa: "RESPONDEU", conversaPausada: false } }),
++    db.instagramQueue.count({ where: { enviadoEm: null } }),
+   ]);
+   const grupos = [
+     {
+@@ -31,6 +32,7 @@ export default async function LayoutPainel({ children }: { children: React.React
+         { href: "/oportunidades", nome: "Oportunidades", icone: "alvo" as const },
+         { href: "/rastreamento", nome: "Rastreamento", icone: "cursor" as const },
+         { href: "/conversas", nome: "Conversas", conta: naoLidas, icone: "conversas" as const },
++        { href: "/instagram", nome: "Fila Instagram", conta: filaInstagram, icone: "instagram" as const },
+         { href: "/travas", nome: "Travas", icone: "escudo" as const },
+       ],
+     },
+diff --git a/src/app/api/v1/fila-instagram/[id]/route.ts b/src/app/api/v1/fila-instagram/[id]/route.ts
+new file mode 100644
+index 0000000..9e18e4d
+--- /dev/null
++++ b/src/app/api/v1/fila-instagram/[id]/route.ts
+@@ -0,0 +1,31 @@
++import { z } from "zod";
++
++import { autorDe, corpo, ErroApi, ok, rota } from "@/lib/api";
++import { db } from "@/lib/db";
++import { registrarEvento } from "@/lib/negocios";
++
++export const dynamic = "force-dynamic";
++
++export const PATCH = rota<{ id: string }>(async (req, quem, { id }) => {
++  const { enviado } = await corpo(req, z.object({ enviado: z.boolean() }));
++  const item = await db.instagramQueue.findUnique({ where: { id } });
++  if (!item) throw new ErroApi(404, "nao_encontrado", "Item da fila não encontrado.");
++
++  if (!enviado) {
++    const devolvido = await db.instagramQueue.update({ where: { id }, data: { enviadoEm: null } });
++    return ok({ item: devolvido });
++  }
++  if (item.enviadoEm) return ok({ item });
++
++  const agora = new Date();
++  const atualizado = await db.instagramQueue.update({ where: { id }, data: { enviadoEm: agora } });
++  await db.negocio.update({ where: { id: item.negocioId }, data: { subestado: "sem_resposta" } });
++  await registrarEvento({
++    negocioId: item.negocioId,
++    ...autorDe(quem),
++    tipo: "MENSAGEM_ENVIADA",
++    texto: "DM do Instagram marcada como enviada na fila assistida.",
++  });
++
++  return ok({ item: atualizado });
++});
+diff --git a/src/app/api/v1/fila-instagram/route.ts b/src/app/api/v1/fila-instagram/route.ts
+new file mode 100644
+index 0000000..5f2aeab
+--- /dev/null
++++ b/src/app/api/v1/fila-instagram/route.ts
+@@ -0,0 +1,60 @@
++import { z } from "zod";
++
++import { autorDe, corpo, ErroApi, ok, rota } from "@/lib/api";
++import { db } from "@/lib/db";
++import { registrarEvento } from "@/lib/negocios";
++
++export const dynamic = "force-dynamic";
++
++const incluir = {
++  negocio: {
++    select: {
++      id: true,
++      nome: true,
++      instagram: true,
++      cidade: true,
++      etapa: true,
++      subestado: true,
++      previas: { orderBy: { criadoEm: "desc" as const }, take: 1, select: { slug: true, linkPublico: true } },
++    },
++  },
++};
++
++export const GET = rota(async () => {
++  const itens = await db.instagramQueue.findMany({
++    where: { enviadoEm: null },
++    orderBy: { criadoEm: "asc" },
++    take: 200,
++    include: incluir,
++  });
++  return ok({ itens });
++});
++
++export const POST = rota(async (req, quem) => {
++  const d = await corpo(req, z.object({
++    negocioId: z.string().min(1),
++    texto: z.string().trim().min(1).max(4000),
++    printUrl: z.string().url().max(1000).nullish(),
++  }));
++
++  const negocio = await db.negocio.findUnique({ where: { id: d.negocioId }, select: { id: true, etapa: true } });
++  if (!negocio) throw new ErroApi(404, "nao_encontrado", "Negócio não encontrado.");
++  if (negocio.etapa === "DESCARTADO" || negocio.etapa === "FECHADO") {
++    throw new ErroApi(409, "etapa_invalida", "Negócio descartado ou fechado não entra na fila do Instagram.");
++  }
++
++  const item = await db.instagramQueue.upsert({
++    where: { negocioId: d.negocioId },
++    create: { negocioId: d.negocioId, texto: d.texto, printUrl: d.printUrl ?? null },
++    update: { texto: d.texto, printUrl: d.printUrl ?? null, enviadoEm: null },
++  });
++  await db.negocio.update({ where: { id: d.negocioId }, data: { subestado: "fila_instagram" } });
++  await registrarEvento({
++    negocioId: d.negocioId,
++    ...autorDe(quem),
++    tipo: "NOTA",
++    texto: "Entrou na fila assistida do Instagram.",
++  });
++
++  return ok({ item }, 201);
++});
+diff --git a/src/components/icones.tsx b/src/components/icones.tsx
+index bf81107..b89b279 100644
+--- a/src/components/icones.tsx
++++ b/src/components/icones.tsx
+@@ -15,6 +15,7 @@ import {
+   GitBranch,
+   Handshake,
+   Inbox,
++  AtSign,
+   KeyRound,
+   Kanban,
+   LayoutTemplate,
+@@ -54,6 +55,7 @@ const MAPA = {
+   rastro: Radar,
+   conversas: MessagesSquare,
+   previas: LayoutTemplate,
++  instagram: AtSign,
+   skills: Brain,
+   lista: ShieldBan,
+   cobrancas: Wallet,

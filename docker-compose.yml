@@ -1,0 +1,324 @@
+# vektor — stack de deploy na VPS.
+#
+# Requisitos:
+#   - Docker Engine + Compose v2.24 ou superior (tag !override)
+#   - forks clonados em vendor/ por `make setup`
+#   - .env criado por `make setup` (nunca comite esse arquivo)
+#
+# Os serviços do Faro são herdados de vendor/faro/docker-compose.yml com
+# `extends`, para não duplicar o compose do upstream. Limites de RAM, rede,
+# volumes e dependências ficam aqui.
+name: ${COMPOSE_PROJECT_NAME:-vektor}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vektor-postgres
+    <<: *restart
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: ${TZ:-America/Sao_Paulo}
+    command:
+      - postgres
+      - -c
+      - max_connections=50
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - wal_compression=on
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - timezone=UTC
+    shm_size: 128mb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    logging: *logging
+
+  # Painel + API /api/v1. Porta publicada só em loopback; use Caddy (profile
+  # proxy) ou túnel SSH para acessar.
+  sistema:
+    extends:
+      file: vendor/faro/docker-compose.yml
+      service: sistema
+    container_name: vektor-sistema
+    <<: *restart
+    ports: !override
+      - "127.0.0.1:${PAINEL_PORTA:-3000}:3000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      APP_URL: ${APP_URL}
+      NODE_ENV: production
+      TZ: ${TZ:-America/Sao_Paulo}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/v1').then(r=>process.exit(r.status===200||r.status===401?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    logging: *logging
+
+  # Coleta no Maps com Playwright. É o maior consumidor de RAM.
+  rastro:
+    extends:
+      file: vendor/faro/docker-compose.yml
+      service: rastro
+    container_name: vektor-rastro
+    <<: *restart
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      RASTRO_TOKEN: ${RASTRO_TOKEN}
+      RASTRO_LIMITE_HORA: ${RASTRO_LIMITE_HORA:-20}
+      RASTRO_MAX_RESULTADOS: ${RASTRO_MAX_RESULTADOS:-20}
+      RASTRO_IDLE_CLOSE_MS: ${RASTRO_IDLE_CLOSE_MS:-60000}
+      RASTRO_LOCK_TIMEOUT_MS: ${RASTRO_LOCK_TIMEOUT_MS:-900000}
+      GOOGLE_MAPS_HEADLESS: "1"
+      TZ: ${TZ:-America/Sao_Paulo}
+    shm_size: 1gb
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+    logging: *logging
+
+  # Baileys/WhatsApp. A sessão vive no volume `sessao`.
+  whatsapp:
+    extends:
+      file: vendor/faro/docker-compose.yml
+      service: whatsapp
+    container_name: vektor-whatsapp
+    <<: *restart
+    environment:
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN}
+      APP_URL: http://sistema:3000
+      TZ: ${TZ:-America/Sao_Paulo}
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *logging
+
+  voz:
+    extends:
+      file: vendor/faro/docker-compose.yml
+      service: voz
+    container_name: vektor-voz
+    <<: *restart
+    environment:
+      VOZ_TOKEN: ${VOZ_TOKEN}
+      TZ: ${TZ:-America/Sao_Paulo}
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  # Testa os sites dos clientes a cada N minutos chamando o próprio Faro.
+  # Sem dependências; o token é gerado pelo make setup.
+  faro-monitor:
+    image: node:22-alpine
+    container_name: vektor-faro-monitor
+    <<: *restart
+    working_dir: /app/servicos/monitor
+    command: ["node", "index.mjs"]
+    environment:
+      MONITOR_AUTO: "1"
+      MONITOR_TOKEN: ${MONITOR_TOKEN}
+      MONITOR_APP_URL: http://sistema:3000
+      MONITOR_MINUTOS: ${MONITOR_MINUTOS:-5}
+      TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - ./vendor/faro/servicos/monitor:/app/servicos/monitor:ro,z
+    depends_on:
+      sistema:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *logging
+
+  # Motor especializado (fila, enriquecimento, mídia, site e cadência).
+  sidecar:
+    build:
+      context: ./sidecar
+    container_name: vektor-sidecar
+    <<: *restart
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      SIDECAR_PORT: ${SIDECAR_PORT:-4400}
+      FARO_URL: http://sistema:3000
+      FARO_API_KEY: ${FARO_API_KEY}
+      SKILLS_DIR: /app/skills
+      TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - ./skills:/app/skills:ro,z
+    shm_size: 1gb
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:'+(process.env.SIDECAR_PORT||4400)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+    logging: *logging
+
+  # Telemetria da VPS. O agent exige a chave pública gerada no hub; por isso
+  # ele só sobe com `make up-monitoring` depois de preencher BESZEL_KEY.
+  beszel:
+    image: henrygd/beszel:0.21.2
+    container_name: vektor-beszel
+    <<: *restart
+    ports:
+      - "127.0.0.1:${BESZEL_PORTA:-8090}:8090"
+    volumes:
+      - beszel_data:/beszel_data
+    environment:
+      APP_URL: ${BESZEL_HUB_URL:-http://127.0.0.1:8090}
+      TZ: ${TZ:-America/Sao_Paulo}
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090"]
+      interval: 120s
+      timeout: 5s
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging: *logging
+
+  beszel-agent:
+    profiles: ["monitoring"]
+    image: henrygd/beszel-agent:0.21.2
+    container_name: vektor-beszel-agent
+    <<: *restart
+    network_mode: host
+    pid: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - beszel_agent_data:/var/lib/beszel-agent
+    environment:
+      LISTEN: 45876
+      KEY: ${BESZEL_KEY:-}
+      TOKEN: ${BESZEL_TOKEN:-}
+      HUB_URL: ${BESZEL_HUB_URL:-http://127.0.0.1:8090}
+      DISABLE_SSH: "true"
+      TZ: ${TZ:-America/Sao_Paulo}
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging: *logging
+
+  # Só para serviços internos. O monitoramento dos sites dos clientes é o
+  # `Site` do próprio Faro, não o Kuma.
+  uptime-kuma:
+    profiles: ["monitoring"]
+    image: louislam/uptime-kuma:2.5.13
+    container_name: vektor-uptime-kuma
+    <<: *restart
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - kuma_data:/app/data
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  # TLS automático para o painel. Cloudflare em modo DNS-only (ou Tunnel).
+  caddy:
+    profiles: ["proxy"]
+    image: caddy:2.11.9-alpine
+    container_name: vektor-caddy
+    <<: *restart
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      PAINEL_DOMINIO: ${PAINEL_DOMINIO}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      sistema:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging: *logging
+
+volumes:
+  postgres_data:
+  dados:        # /app/dados do Faro (uploads e estado local)
+  rastro:       # /app/.local do rastro
+  sessao:       # sessão Baileys/WhatsApp
+  vozes:        # /app/.vozes
+  beszel_data:
+  beszel_agent_data:
+  kuma_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  default:
+    name: vektor_net
+    driver: bridge

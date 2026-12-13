@@ -1,0 +1,10 @@
+# Scripts de shell e patches precisam de LF, mesmo em clone no Windows.
+* text=auto
+*.sh text eol=lf
+*.patch text eol=lf
+Makefile text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.json text eol=lf

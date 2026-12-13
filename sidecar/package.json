@@ -1,0 +1,33 @@
+{
+  "name": "@vektor/sidecar",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Motor especializado do vektor: workers, enriquecimento, mídia, site e cadência.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "test": "tsx --test tests/score.test.ts tests/optout.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "imapflow": "^2.12.4",
+    "mailparser": "^3.15.5",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.16.3",
+    "playwright": "1.63.0",
+    "sharp": "^0.34.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.15.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0"
+  }
+}

@@ -1,0 +1,39 @@
+diff --git a/sellbird/dashboard.py b/sellbird/dashboard.py
+index 985e7a2..22bd1ff 100644
+--- a/sellbird/dashboard.py
++++ b/sellbird/dashboard.py
+@@ -534,7 +534,7 @@ async def get_suite():
+                 part("Your booking link", "Replies offer your own booking link, and a booking stops follow-ups.",
+                      "on" if booking_url else "set", "company", f"{meetings} booked" if meetings else ""),
+                 part("Stages and deals", "Everyone by stage, with deal value, next step and history.", "on", "prospects"),
+-                part("Events and webhooks", "Send every reply, lead, booking and stage change to your other tools.",
++                part("Events and webhooks", "Send every reply, lead, booking, stage change, sent email and bounce to your other tools.",
+                      "on" if hooks else "off", "events"),
+                 part("Your agent", "Your coding agent reads Sellbird and drafts for you. Never sends on its own.",
+                      "off" if agent_off else "on", "agent"),
+@@ -4717,6 +4717,12 @@ def dashboard_url(host: str = "127.0.0.1", port: int = 5555) -> str:
+ INSTANCE_ID = uuid.uuid4().hex
+ 
+ 
++@app.get("/healthz")
++async def healthz():
++    """Liveness for Docker/Beszel (vektor patch). No data, no token."""
++    return {"ok": True}
++
++
+ @app.get("/api/instance")
+ async def get_instance():
+     return {"instance": INSTANCE_ID}
+diff --git a/sellbird/dashboard_auth.py b/sellbird/dashboard_auth.py
+index 990db20..df0f7d0 100644
+--- a/sellbird/dashboard_auth.py
++++ b/sellbird/dashboard_auth.py
+@@ -424,6 +424,8 @@ def is_public_path(method: str, path: str) -> bool:
+     # ── Phase 6: which core answers here (a random id, never the token; R6-2) ──
+     if path == "/api/instance":
+         return True
++    if path == "/healthz":
++        return True
+     if not path.startswith("/static/"):
+         return False
+     return all(seg not in ("", ".", "..") for seg in path[len("/static/"):].split("/"))

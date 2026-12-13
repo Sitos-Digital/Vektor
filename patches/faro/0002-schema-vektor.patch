@@ -1,0 +1,234 @@
+diff --git a/prisma/schema.base.prisma b/prisma/schema.base.prisma
+index f1ae77f..8407d5d 100644
+--- a/prisma/schema.base.prisma
++++ b/prisma/schema.base.prisma
+@@ -49,6 +49,8 @@ model Negocio {
+   /// Só dígitos, com DDD e código do país (ex.: 5511987654321).
+   whatsapp           String?
+   telefone           String?
++  /// E-mail do contato (Apollo/OpenSERP/cadastro manual). Usado na cadência e no opt-out.
++  email              String?
+   cidade             String?
+   categoria          String?
+   endereco           String?
+@@ -63,6 +65,13 @@ model Negocio {
+   origem             String    @default("manual")
+   /// ENCONTRADO | PREVIA_PRONTA | CONTATADO | RESPONDEU | FECHADO | DESCARTADO
+   etapa              String    @default("ENCONTRADO")
++  /// Estado fino do sidecar (D13): novo, enriquecendo, qualificado, email_d0, fila_instagram...
++  subestado          String?
++  /// Score de qualificação (docs/score.md) e a versão que o produziu.
++  score              Int?
++  scoreVersao        String?
++  /// JSON com os pontos por critério; sempre preenchido, inclusive em descarte.
++  scoreDetalhe       String?
+   etapaEm            DateTime?
+   /// Centavos.
+   valorFechado       Int?
+@@ -78,10 +87,15 @@ model Negocio {
+   eventos            Evento[]
+   previas            Previa[]
+   cobrancas          Cobranca[]
++  leadMedia          LeadMedia[]
++  outreachTouches    OutreachTouch[]
++  instagramQueue     InstagramQueue?
+   /// Virou cliente (pós-venda).
+   cliente            Cliente?
+ 
+   @@index([etapa])
++  @@index([subestado])
++  @@index([score])
+   @@index([whatsapp])
+   @@index([placeId])
+   @@index([criadoEm])
+@@ -500,3 +514,143 @@ model BuscaAchado {
+   @@id([buscaId, achadoId])
+   @@index([achadoId])
+ }
++
++// ------------------------------------------------------------ vektor
++// Extensões do sidecar (D13, D18, D33, D37, D39, D40).
++// Nomes de tabela/coluna em snake_case para o SQL dos workers.
++
++/// Célula nicho × região do Thompson sampling, com quarentena de 90 dias.
++model ThompsonCell {
++  id            String    @id @default(cuid())
++  nicho         String
++  regiao        String
++  alpha         Int       @default(1)
++  beta          Int       @default(1)
++  quarentenaAte DateTime? @map("quarentena_ate")
++  ultimaColeta  DateTime? @map("ultima_coleta")
++  criadoEm      DateTime  @default(now()) @map("criado_em")
++  atualizadoEm  DateTime  @updatedAt @map("atualizado_em")
++
++  @@unique([nicho, regiao])
++  @@index([quarentenaAte])
++  @@map("thompson_cells")
++}
++
++/// Ativo visual do lead, classificado em 5 categorias. Pessoas nunca são publicadas (D34).
++model LeadMedia {
++  id           String   @id @default(cuid())
++  negocioId    String   @map("negocio_id")
++  negocio      Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
++  /// places | instagram
++  origem       String
++  /// logo | simbolo | pessoas | local | produto_ou_servico
++  categoria    String
++  urlOriginal  String?  @map("url_original")
++  svgOtimizado String?  @map("svg_otimizado")
++  /// Confiança da classificação (0–1); pessoas nunca são publicadas (D34).
++  confianca    Float?
++  aprovado     Boolean  @default(false)
++  criadoEm     DateTime @default(now()) @map("criado_em")
++
++  @@index([negocioId, categoria])
++  @@map("lead_media")
++}
++
++/// Um toque de canal. Histórico lido pelo Agente de Copy; sempre com dia/hora.
++model OutreachTouch {
++  id                String    @id @default(cuid())
++  negocioId         String    @map("negocio_id")
++  negocio           Negocio   @relation(fields: [negocioId], references: [id], onDelete: Cascade)
++  /// email | whatsapp | instagram
++  canal             String
++  /// D0 | F1 | F2 | MANUAL
++  tentativaTipo     String    @map("tentativa_tipo")
++  enviadoEm         DateTime? @map("enviado_em")
++  diaSemanaEnvio    Int?      @map("dia_semana_envio")
++  horaEnvio         String?   @map("hora_envio")
++  respondeuEm       DateTime? @map("respondeu_em")
++  diaSemanaResposta Int?      @map("dia_semana_resposta")
++  horaResposta      String?   @map("hora_resposta")
++  /// enviado | respondeu | bounce_hard | bounce_soft | optout
++  status            String    @default("enviado")
++  motivo            String?
++  /// Message-ID do e-mail, para casar resposta/bounce sem duplicar.
++  externoId         String?   @unique @map("externo_id")
++  /// Caixa que enviou (sticky sender), assunto e corpo renderizado.
++  caixa             String?
++  assunto           String?
++  corpo             String?
++  criadoEm          DateTime  @default(now()) @map("criado_em")
++
++  @@index([negocioId, criadoEm])
++  @@index([canal, status])
++  @@map("outreach_touches")
++}
++
++/// Supressão permanente: SHA-256 de e-mail, telefone ou domínio normalizado.
++model SuppressionHash {
++  id         String   @id @default(cuid())
++  hashSha256 String   @unique @map("hash_sha256")
++  motivo     String?
++  criadoEm   DateTime @default(now()) @map("criado_em")
++
++  @@map("suppression_hashes")
++}
++
++/// Fila assistida do Instagram (D6/D33): o humano copia, baixa o print e marca o envio.
++model InstagramQueue {
++  id         String    @id @default(cuid())
++  negocioId  String    @unique @map("negocio_id")
++  negocio    Negocio   @relation(fields: [negocioId], references: [id], onDelete: Cascade)
++  texto      String
++  printUrl   String?   @map("print_url")
++  enviadoEm  DateTime? @map("enviado_em")
++  criadoEm   DateTime  @default(now()) @map("criado_em")
++  atualizadoEm DateTime @updatedAt @map("atualizado_em")
++
++  @@index([enviadoEm, criadoEm])
++  @@map("instagram_queue")
++}
++
++/// Toda chamada de LLM (docs/alerts.md). Custo em USD, como o provedor cobra.
++model LlmCall {
++  id         String   @id @default(cuid())
++  leadId     String?  @map("lead_id")
++  /// midia | decisao | geracao | auditoria | copy | probe
++  tarefa     String
++  provedor   String
++  modelo     String
++  tokensIn   Int      @default(0) @map("tokens_in")
++  tokensOut  Int      @default(0) @map("tokens_out")
++  custoUsd   Float    @default(0) @map("custo_usd")
++  latenciaMs Int?     @map("latencia_ms")
++  /// ok | erro | fallback | parse_falhou
++  status     String
++  fallbackDe String?  @map("fallback_de")
++  criadoEm   DateTime @default(now()) @map("criado_em")
++
++  @@index([leadId, criadoEm])
++  @@index([provedor, criadoEm])
++  @@index([tarefa, criadoEm])
++  @@map("llm_calls")
++}
++
++/// Dedup de alertas do Telegram: uma linha aberta por chave.
++model AlertState {
++  chave       String    @id
++  abertoDesde DateTime? @map("aberto_desde")
++  ultimoEnvio DateTime? @map("ultimo_envio")
++  mensagemId  String?   @map("mensagem_id")
++  atualizadoEm DateTime @updatedAt @map("atualizado_em")
++
++  @@map("alert_state")
++}
++
++/// Contadores do sidecar: créditos Apollo do mês, tentativas de expansão etc.
++model SidecarCounter {
++  chave        String   @id
++  valor        Int      @default(0)
++  atualizadoEm DateTime @updatedAt @map("atualizado_em")
++
++  @@map("sidecar_counters")
++}
+diff --git a/src/app/api/v1/negocios/[id]/route.ts b/src/app/api/v1/negocios/[id]/route.ts
+index 168e95b..e8a5c00 100644
+--- a/src/app/api/v1/negocios/[id]/route.ts
++++ b/src/app/api/v1/negocios/[id]/route.ts
+@@ -25,8 +25,9 @@ export const GET = rota<{ id: string }>(async (req, _, { id }) => {
+ 
+ const opt = z.string().trim().max(400).nullish();
+ export const PATCH = rota<{ id: string }>(async (req, _, { id }) => {
+-  const d = await corpo(req, z.object({ nome: z.string().trim().min(2).max(200).optional(), whatsapp: opt, cidade: opt, categoria: opt, endereco: opt, site: opt, instagram: opt, observacoes: z.string().max(4000).nullish(), conversaPausada: z.boolean().optional() }));
++  const d = await corpo(req, z.object({ nome: z.string().trim().min(2).max(200).optional(), whatsapp: opt, email: z.string().trim().email().max(320).nullish(), cidade: opt, categoria: opt, endereco: opt, site: opt, instagram: opt, subestado: z.string().trim().max(80).nullish(), score: z.number().int().min(0).max(100).nullish(), scoreVersao: z.string().trim().max(40).nullish(), scoreDetalhe: z.string().max(8000).nullish(), observacoes: z.string().max(4000).nullish(), conversaPausada: z.boolean().optional() }));
+   const dados: Record<string, unknown> = { ...d };
++  if (d.email !== undefined) dados.email = d.email?.trim().toLowerCase() || null;
+   if (d.whatsapp !== undefined) {
+     const w = d.whatsapp ? normalizarNumero(d.whatsapp) : null;
+     if (d.whatsapp && !w) throw new ErroApi(400, "whatsapp_invalido", "WhatsApp inválido.");
+diff --git a/src/app/api/v1/negocios/route.ts b/src/app/api/v1/negocios/route.ts
+index 8bcba23..eb20fc9 100644
+--- a/src/app/api/v1/negocios/route.ts
++++ b/src/app/api/v1/negocios/route.ts
+@@ -25,6 +25,7 @@ const esquema = z.object({
+   nome: z.string().trim().min(2).max(200),
+   whatsapp: opt,
+   telefone: opt,
++  email: z.string().trim().email().max(320).nullish(),
+   cidade: opt,
+   categoria: opt,
+   endereco: opt,
+diff --git a/src/lib/negocios.ts b/src/lib/negocios.ts
+index 02d331a..fa23f1d 100644
+--- a/src/lib/negocios.ts
++++ b/src/lib/negocios.ts
+@@ -83,6 +83,7 @@ export type NovoNegocio = {
+   nome: string;
+   whatsapp?: string | null;
+   telefone?: string | null;
++  email?: string | null;
+   cidade?: string | null;
+   categoria?: string | null;
+   endereco?: string | null;
+@@ -116,6 +117,7 @@ export async function criarNegocio(dados: NovoNegocio, autor: Autor): Promise<{
+       nome: dados.nome.trim().slice(0, 200),
+       whatsapp,
+       telefone: dados.telefone ?? null,
++      email: dados.email?.trim().toLowerCase() || null,
+       cidade: dados.cidade ?? null,
+       categoria: dados.categoria ?? null,
+       endereco: dados.endereco ?? null,

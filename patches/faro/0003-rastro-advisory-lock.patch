@@ -1,0 +1,418 @@
+diff --git a/servicos/rastro/package-lock.json b/servicos/rastro/package-lock.json
+index 337fc02..dc7ba60 100644
+--- a/servicos/rastro/package-lock.json
++++ b/servicos/rastro/package-lock.json
+@@ -8,11 +8,13 @@
+       "name": "faro-rastro",
+       "version": "0.1.0",
+       "dependencies": {
++        "pg": "^8.16.3",
+         "playwright": "1.63.0",
+         "zod": "^4.6.7"
+       },
+       "devDependencies": {
+         "@types/node": "^26.5.1",
++        "@types/pg": "^8.15.0",
+         "tsx": "^4.23.13",
+         "typescript": "^5.9.3"
+       }
+@@ -469,6 +471,18 @@
+         "undici-types": "~8.9.0"
+       }
+     },
++    "node_modules/@types/pg": {
++      "version": "8.23.1",
++      "resolved": "https://registry.npmjs.org/@types/pg/-/pg-8.23.1.tgz",
++      "integrity": "sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": "*",
++        "pg-protocol": "*",
++        "pg-types": "^2.2.0"
++      }
++    },
+     "node_modules/esbuild": {
+       "version": "0.28.2",
+       "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz",
+@@ -526,6 +540,95 @@
+         "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
+       }
+     },
++    "node_modules/pg": {
++      "version": "8.23.1",
++      "resolved": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz",
++      "integrity": "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ==",
++      "license": "MIT",
++      "dependencies": {
++        "pg-connection-string": "^2.14.1",
++        "pg-pool": "^3.14.0",
++        "pg-protocol": "^1.16.1",
++        "pg-types": "2.2.0",
++        "pgpass": "1.0.5"
++      },
++      "engines": {
++        "node": ">= 16.0.0"
++      },
++      "optionalDependencies": {
++        "pg-cloudflare": "^1.4.1"
++      },
++      "peerDependencies": {
++        "pg-native": ">=3.0.1"
++      },
++      "peerDependenciesMeta": {
++        "pg-native": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/pg-cloudflare": {
++      "version": "1.4.1",
++      "resolved": "https://registry.npmjs.org/pg-cloudflare/-/pg-cloudflare-1.4.1.tgz",
++      "integrity": "sha512-6PQbsFWZcp9EmJEwy5cGQ2La+AMWpP46lgbb8X+U/XsHIUweYDNCpeuKck5RxL2MdVFi7krbbEi5nX4Zh7JhrQ==",
++      "license": "MIT",
++      "optional": true
++    },
++    "node_modules/pg-connection-string": {
++      "version": "2.14.1",
++      "resolved": "https://registry.npmjs.org/pg-connection-string/-/pg-connection-string-2.14.1.tgz",
++      "integrity": "sha512-qR3kGNPBLpCNtz0evbKA0Y/MRFXwSSdT+pTJvYp/bXTcReZbvX1kzF0IyTc1QnxqF7AZbOeBhNL8R5mYQZV/MA==",
++      "license": "MIT"
++    },
++    "node_modules/pg-int8": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/pg-int8/-/pg-int8-1.0.1.tgz",
++      "integrity": "sha512-WCtabS6t3c8SkpDBUlb1kjOs7l66xsGdKpIPZsg4wR+B3+u9UAum2odSsF9tnvxg80h4ZxLWMy4pRjOsFIqQpw==",
++      "license": "ISC",
++      "engines": {
++        "node": ">=4.0.0"
++      }
++    },
++    "node_modules/pg-pool": {
++      "version": "3.14.0",
++      "resolved": "https://registry.npmjs.org/pg-pool/-/pg-pool-3.14.0.tgz",
++      "integrity": "sha512-gKtPkFdQPU3DksooVLi9LsjZxrsBUZIpa+7aVx+LV5pNh0KzP4Zleud2po+ConrxbuXGBJ6Hfer6hdgpIBpBaw==",
++      "license": "MIT",
++      "peerDependencies": {
++        "pg": ">=8.0"
++      }
++    },
++    "node_modules/pg-protocol": {
++      "version": "1.16.1",
++      "resolved": "https://registry.npmjs.org/pg-protocol/-/pg-protocol-1.16.1.tgz",
++      "integrity": "sha512-p9VOFMiHB/ZbJATetbg+99PxssTVSQRnyuPSQ67mN1+1KBOjZaZ83ZQzltnxPhJwSsC3nwVjJ10DVJlerbFzLg==",
++      "license": "MIT"
++    },
++    "node_modules/pg-types": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/pg-types/-/pg-types-2.2.0.tgz",
++      "integrity": "sha512-qTAAlrEsl8s4OiEQY69wDvcMIdQN6wdz5ojQiOy6YRMuynxenON0O5oCpJI6lshc6scgAY8qvJ2On/p+CXY0GA==",
++      "license": "MIT",
++      "dependencies": {
++        "pg-int8": "1.0.1",
++        "postgres-array": "~2.0.0",
++        "postgres-bytea": "~1.0.0",
++        "postgres-date": "~1.0.4",
++        "postgres-interval": "^1.1.0"
++      },
++      "engines": {
++        "node": ">=4"
++      }
++    },
++    "node_modules/pgpass": {
++      "version": "1.0.5",
++      "resolved": "https://registry.npmjs.org/pgpass/-/pgpass-1.0.5.tgz",
++      "integrity": "sha512-FdW9r/jQZhSeohs1Z3sI1yxFQNFvMcnmfuj4WBMUTxOrAyLMaTcE1aAMBiTlbMNaXvBCQuVi0R7hd8udDSP7ug==",
++      "license": "MIT",
++      "dependencies": {
++        "split2": "^4.1.0"
++      }
++    },
+     "node_modules/playwright": {
+       "version": "1.63.0",
+       "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.63.0.tgz",
+@@ -553,6 +656,54 @@
+         "node": ">=20"
+       }
+     },
++    "node_modules/postgres-array": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/postgres-array/-/postgres-array-2.0.0.tgz",
++      "integrity": "sha512-VpZrUqU5A69eQyW2c5CA1jtLecCsN2U/bD6VilrFDWq5+5UIEVO7nazS3TEcHf1zuPYO/sqGvUvW62g86RXZuA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=4"
++      }
++    },
++    "node_modules/postgres-bytea": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/postgres-bytea/-/postgres-bytea-1.0.1.tgz",
++      "integrity": "sha512-5+5HqXnsZPE65IJZSMkZtURARZelel2oXUEO8rH83VS/hxH5vv1uHquPg5wZs8yMAfdv971IU+kcPUczi7NVBQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/postgres-date": {
++      "version": "1.0.7",
++      "resolved": "https://registry.npmjs.org/postgres-date/-/postgres-date-1.0.7.tgz",
++      "integrity": "sha512-suDmjLVQg78nMK2UZ454hAG+OAW+HQPZ6n++TNDUX+L0+uUlLywnoxJKDou51Zm+zTCjrCl0Nq6J9C5hP9vK/Q==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/postgres-interval": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/postgres-interval/-/postgres-interval-1.2.0.tgz",
++      "integrity": "sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==",
++      "license": "MIT",
++      "dependencies": {
++        "xtend": "^4.0.0"
++      },
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/split2": {
++      "version": "4.2.0",
++      "resolved": "https://registry.npmjs.org/split2/-/split2-4.2.0.tgz",
++      "integrity": "sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==",
++      "license": "ISC",
++      "engines": {
++        "node": ">= 10.x"
++      }
++    },
+     "node_modules/tsx": {
+       "version": "4.23.15",
+       "resolved": "https://registry.npmjs.org/tsx/-/tsx-4.23.15.tgz",
+@@ -593,6 +744,15 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/xtend": {
++      "version": "4.0.2",
++      "resolved": "https://registry.npmjs.org/xtend/-/xtend-4.0.2.tgz",
++      "integrity": "sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.4"
++      }
++    },
+     "node_modules/zod": {
+       "version": "4.6.7",
+       "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+diff --git a/servicos/rastro/package.json b/servicos/rastro/package.json
+index 76def0b..09c7477 100644
+--- a/servicos/rastro/package.json
++++ b/servicos/rastro/package.json
+@@ -9,11 +9,13 @@
+     "typecheck": "tsc --noEmit"
+   },
+   "dependencies": {
++    "pg": "^8.16.3",
+     "playwright": "1.63.0",
+     "zod": "^4.6.7"
+   },
+   "devDependencies": {
+     "@types/node": "^26.5.1",
++    "@types/pg": "^8.15.0",
+     "tsx": "^4.23.13",
+     "typescript": "^5.9.3"
+   }
+diff --git a/servicos/rastro/src/chromium-lock.ts b/servicos/rastro/src/chromium-lock.ts
+new file mode 100644
+index 0000000..8a9be1e
+--- /dev/null
++++ b/servicos/rastro/src/chromium-lock.ts
+@@ -0,0 +1,61 @@
++import { Client } from "pg";
++
++/**
++ * Semáforo global do Chromium (D19/D37).
++ *
++ * O rastro e o sidecar usam a MESMA chave (`CHROMIUM_LOCK_KEY`) em
++ * `pg_try_advisory_lock`. O lock é mantido enquanto o Chromium do rastro
++ * estiver aberto; depois de RASTRO_IDLE_CLOSE_MS sem busca, o browser fecha
++ * e libera a vez para a auditoria do sidecar.
++ *
++ * O sidecar replica esta chave em `sidecar/src/lib/chromium-lock.ts`.
++ * Mudar a chave aqui exige mudar lá.
++ */
++export const CHROMIUM_LOCK_KEY = 0x56454b54; // "VEKT" — 1448565588
++
++const TIMEOUT_PADRAO_MS = 15 * 60_000;
++
++export type LockChromium = {
++  release: () => Promise<void>;
++};
++
++export async function adquirirLockChromium(timeoutMs = TIMEOUT_PADRAO_MS): Promise<LockChromium> {
++  const url = process.env.DATABASE_URL?.trim();
++  if (!url) {
++    console.warn("[rastro] DATABASE_URL ausente: Chromium sem advisory lock global (modo local).");
++    return { release: async () => undefined };
++  }
++
++  const client = new Client({
++    connectionString: url,
++    connectionTimeoutMillis: 5_000,
++    application_name: "vektor-rastro-chromium-lock",
++  });
++  await client.connect();
++
++  const limite = Date.now() + Math.max(1_000, timeoutMs);
++  try {
++    for (;;) {
++      const { rows } = await client.query<{ ok: boolean }>(
++        "select pg_try_advisory_lock($1::bigint) as ok",
++        [CHROMIUM_LOCK_KEY],
++      );
++      if (rows[0]?.ok) break;
++      if (Date.now() >= limite) throw new Error("timeout aguardando o lock global do Chromium");
++      await new Promise((resolve) => setTimeout(resolve, 1_000));
++    }
++  } catch (erro) {
++    await client.end().catch(() => undefined);
++    throw erro;
++  }
++
++  let liberado = false;
++  return {
++    release: async () => {
++      if (liberado) return;
++      liberado = true;
++      await client.query("select pg_advisory_unlock($1::bigint)", [CHROMIUM_LOCK_KEY]).catch(() => undefined);
++      await client.end().catch(() => undefined);
++    },
++  };
++}
+diff --git a/servicos/rastro/src/maps/browser-manager.ts b/servicos/rastro/src/maps/browser-manager.ts
+index 0b38232..399c1c3 100644
+--- a/servicos/rastro/src/maps/browser-manager.ts
++++ b/servicos/rastro/src/maps/browser-manager.ts
+@@ -1,11 +1,15 @@
+ import path from "node:path";
+ import fs from "node:fs/promises";
+ import { chromium, type BrowserContext, type Page } from "playwright";
++import { adquirirLockChromium, type LockChromium } from "../chromium-lock";
+ 
+ export type EstadoJanela = { visivel: boolean; aberto: boolean; buscando: boolean; trocaPendente: boolean };
+ 
+ class BrowserManager {
+   private context?: Promise<BrowserContext>;
++  private lock?: LockChromium;
++  private idleTimer?: NodeJS.Timeout;
++  private readonly idleMs = Number(process.env.RASTRO_IDLE_CLOSE_MS) || 60_000;
+   private active = 0;
+   private waiters: Array<() => void> = [];
+   private sessions = new Map<string, Page>();
+@@ -25,16 +29,57 @@ class BrowserManager {
+   private async visivel() { await this.carregarEscolha(); return this.visivelEscolhido ?? process.env.GOOGLE_MAPS_HEADLESS !== "1"; }
+ 
+   private async getContext() {
+-    return this.context ||= (async () => {
+-      await fs.mkdir(this.profileDir, { recursive: true });
+-      const visivel = await this.visivel();
+-      const context = await chromium.launchPersistentContext(this.profileDir, { headless: !visivel, locale: "pt-BR", viewport: { width: 1440, height: 900 }, args: ["--lang=pt-BR"] });
+-      this.visivelAberto = visivel;
+-      // Janela fechada (à mão ou por queda do Chromium): esquece o contexto para a próxima busca abrir outro,
+-      // em vez de responder erro_interno para sempre.
+-      context.on("close", () => { this.context = undefined; this.visivelAberto = undefined; this.sessions.clear(); this.active = 0; this.waiters.splice(0).forEach(w => w()); });
+-      return context;
++    if (this.context) return this.context;
++    this.cancelarFechamentoOcioso();
++    // Lock liberado por uma janela fechada mas ainda em finalização.
++    await this.soltarLock();
++    this.context = (async () => {
++      const lock = await adquirirLockChromium(Number(process.env.RASTRO_LOCK_TIMEOUT_MS) || undefined);
++      try {
++        await fs.mkdir(this.profileDir, { recursive: true });
++        const visivel = await this.visivel();
++        const context = await chromium.launchPersistentContext(this.profileDir, { headless: !visivel, locale: "pt-BR", viewport: { width: 1440, height: 900 }, args: ["--lang=pt-BR"] });
++        this.visivelAberto = visivel;
++        this.lock = lock;
++        // Janela fechada (à mão ou por queda do Chromium): esquece o contexto para a próxima busca abrir outro,
++        // em vez de responder erro_interno para sempre, e libera o lock global.
++        context.on("close", () => {
++          this.cancelarFechamentoOcioso();
++          this.context = undefined;
++          this.visivelAberto = undefined;
++          this.sessions.clear();
++          this.active = 0;
++          this.waiters.splice(0).forEach(w => w());
++          void this.soltarLock();
++        });
++        return context;
++      } catch (error) {
++        await lock.release().catch(() => undefined);
++        throw error;
++      }
+     })().catch(error => { this.context = undefined; throw error; });
++    return this.context;
++  }
++
++  private cancelarFechamentoOcioso() {
++    if (this.idleTimer) clearTimeout(this.idleTimer);
++    this.idleTimer = undefined;
++  }
++
++  /** Sem busca ativa, fecha o Chromium depois de N ms e libera a vez para o sidecar. */
++  private agendarFechamentoOcioso() {
++    this.cancelarFechamentoOcioso();
++    if (!this.context || this.active > 0 || this.waiters.length > 0) return;
++    this.idleTimer = setTimeout(() => {
++      if (this.active === 0 && this.waiters.length === 0) void this.close();
++    }, this.idleMs);
++    this.idleTimer.unref?.();
++  }
++
++  private async soltarLock() {
++    const lock = this.lock;
++    this.lock = undefined;
++    if (lock) await lock.release().catch(() => undefined);
+   }
+ 
+   async estadoJanela(): Promise<EstadoJanela> {
+@@ -61,6 +106,7 @@ class BrowserManager {
+   /** Traz a janela para a frente (abre o Maps se não houver busca), para resolver captcha ou aquecer o perfil. Só no modo visível. */
+   async abrirJanela() {
+     if (!(await this.visivel())) return false;
++    this.cancelarFechamentoOcioso();
+     await this.trocarSeParado();
+     const context = await this.getContext();
+     const emUso = [...this.sessions.values()].find(p => !p.isClosed());
+@@ -72,6 +118,7 @@ class BrowserManager {
+   }
+   private ehDeSessao(p: Page) { return [...this.sessions.values()].includes(p); }
+   async page(sessionId: string): Promise<Page> {
++    this.cancelarFechamentoOcioso();
+     const retained = this.sessions.get(sessionId); if (retained && !retained.isClosed()) { await retained.bringToFront(); return retained; }
+     if (this.active >= 2) await new Promise<void>(resolve => this.waiters.push(resolve));
+     this.active++;
+@@ -80,14 +127,22 @@ class BrowserManager {
+     const page = existing || await context.newPage(); this.sessions.set(sessionId, page); return page;
+   }
+   async release(sessionId: string, page: Page, retain = false) {
+-    if (retain) { await page.bringToFront().catch(() => undefined); return; }
++    if (retain) { this.cancelarFechamentoOcioso(); await page.bringToFront().catch(() => undefined); return; }
+     this.sessions.delete(sessionId); await page.close().catch(() => undefined); this.active--;
+     // Troca de modo pedida no meio da busca: aplica agora que acabou (se ninguém estiver esperando a vez).
+-    if (this.active === 0 && this.waiters.length === 0) await this.trocarSeParado().catch(() => undefined);
++    if (this.active === 0 && this.waiters.length === 0) {
++      await this.trocarSeParado().catch(() => undefined);
++      this.agendarFechamentoOcioso();
++    }
+     this.waiters.shift()?.();
+   }
+   async focus(sessionId: string) { const page = this.sessions.get(sessionId); if (page && !page.isClosed()) { await page.bringToFront(); return true; } return false; }
+-  async close() { if (this.context) await (await this.context).close().catch(() => undefined); this.context = undefined; }
++  async close() {
++    this.cancelarFechamentoOcioso();
++    if (this.context) await (await this.context).close().catch(() => undefined);
++    this.context = undefined;
++    await this.soltarLock();
++  }
+   async executablePath() { return chromium.executablePath(); }
+ }
+ 
