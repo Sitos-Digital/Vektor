@@ -19,7 +19,7 @@ repositório `vektor` no GitHub/GitLab, faça o commit e o push.
 - [ ] Fork `vektor-faro` criado; `FARO_REF` apontando para o commit do fork
   (ou para o upstream `33ecb43` enquanto o fork for espelho).
 - [ ] Fork `vektor-sellbird` criado, se for usar; ele fica fora do compose da v1.
-- [ ] Acesso Git da VPS aos repositórios (deploy key ou PAT, se privados).
+- [ ] Acesso Git da VPS ao `Vektor` privado (PAT fine-grained somente leitura; **deploy keys estão desabilitadas na organização**).
 - [ ] VPS Rocky Linux 9 com 6 vCPU, 12 GB, 200 GB NVMe e pelo menos 40 GB
   livres em `/var/lib/docker`.
 - [ ] Usuário `vektor`, SSH por chave e `sudo` funcionando.
@@ -164,6 +164,42 @@ docker compose version
 > No Rocky, mantenha o SELinux em `Enforcing`; não desligue por conveniência.
 > O Docker publica portas via iptables, então confirme com
 > `sudo ss -lntp` que só 22/80/443 estão expostos.
+
+### 3.1 Acesso ao `Vektor` privado (sem deploy key)
+
+Deploy keys estão desabilitadas na organização `Sitos-Digital`. Use um
+**fine-grained PAT somente leitura**:
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new.
+2. Resource owner: `Sitos-Digital`.
+3. Repository access: **Only select repositories** → `Sitos-Digital/Vektor`.
+4. Permissions: **Contents: Read-only** (Metadata é automático).
+5. Expiração curta (30–90 dias) e gere o token.
+
+Na VPS, como `vektor`, guarde o token sem colocá-lo no histórico:
+
+```bash
+mkdir -p ~/.config/vektor && chmod 700 ~/.config/vektor
+read -rsp 'GitHub PAT: ' GH_PAT && echo
+printf '%s' "$GH_PAT" > ~/.config/vektor/github_token
+chmod 600 ~/.config/vektor/github_token
+unset GH_PAT
+
+git config --global credential.helper \
+  '!f() { echo "username=x-access-token"; echo "password=$(cat $HOME/.config/vektor/github_token)"; }; f'
+```
+
+Teste:
+
+```bash
+git ls-remote https://github.com/Sitos-Digital/Vektor.git HEAD
+```
+
+O token nunca vai para a URL do `origin`; o credential helper lê o arquivo
+`github_token` com permissão `600`. Os forks `vektor-faro` e `vektor-sellbird`
+são públicos e continuam por HTTPS sem autenticação. Para não usar PAT, a
+alternativa é uma GitHub App instalada na organização com permissão
+`Contents: Read`; o fluxo é mais burocrático e não é necessário para o piloto.
 
 ## 4. Clonar o vektor e usar os forks da org
 
