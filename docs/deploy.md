@@ -1,7 +1,7 @@
 # Deploy na VPS
 
 Passo a passo para sair de uma VPS limpa (**Contabo, 6 vCPU, 12 GB RAM,
-Rocky Linux 9, 200 GB NVMe**) até o painel do Faro no ar, com Postgres,
+Rocky Linux 10, 200 GB NVMe**) até o painel do Faro no ar, com Postgres,
 sidecar, backups e observabilidade. A stack é um único `docker-compose.yml` que **estende** o
 compose do Faro em `vendor/faro`; os forks são clonados por `make setup`.
 
@@ -20,7 +20,7 @@ repositório `vektor` no GitHub/GitLab, faça o commit e o push.
   (ou para o upstream `33ecb43` enquanto o fork for espelho).
 - [ ] Fork `vektor-sellbird` criado, se for usar; ele fica fora do compose da v1.
 - [ ] Acesso Git da VPS ao `Vektor` privado (PAT fine-grained somente leitura; **deploy keys estão desabilitadas na organização**).
-- [ ] VPS Rocky Linux 9 com 6 vCPU, 12 GB, 200 GB NVMe e pelo menos 40 GB
+- [ ] VPS Rocky Linux 10 com 6 vCPU, 12 GB, 200 GB NVMe e pelo menos 40 GB
   livres em `/var/lib/docker`.
 - [ ] Usuário `vektor`, SSH por chave e `sudo` funcionando.
 - [ ] `git`, `make`, `openssl`, `curl`, `tar`, `unzip` instalados.
@@ -83,7 +83,7 @@ Rede: `vektor_net`. Volumes: `vektor_postgres_data`, `vektor_dados`,
 
 ## 2. Pré-requisitos
 
-- VPS com **Rocky Linux 9** (RHEL-compatible), 6 vCPU, 12 GB RAM, 200 GB NVMe e acesso SSH por chave.
+- VPS com **Rocky Linux 10** (RHEL-compatible), 6 vCPU, 12 GB RAM, 200 GB NVMe e acesso SSH por chave.
 - Domínio no Cloudflare (o painel usa um subdomínio, ex. `painel.seudominio.com`).
 - Contas/chaves que ficam **no painel do Faro**, não no `.env`:
   Cloudflare Pages (`faro-previas`), Mercado Pago, provedor de LLM,
@@ -96,7 +96,7 @@ Rede: `vektor_net`. Volumes: `vektor_postgres_data`, `vektor_dados`,
 ## 3. Preparar a VPS
 
 ```bash
-# como root, uma vez (Rocky Linux 9)
+# como root, uma vez (Rocky Linux 10)
 useradd -m -G wheel -s /bin/bash vektor
 passwd vektor          # senha forte só para o sudo; o login continua por chave
 mkdir -p /home/vektor/.ssh
@@ -152,17 +152,46 @@ Docker Engine + Compose v2 (≥ 2.24; o compose usa `!override`):
 
 ```bash
 sudo dnf -y install dnf-plugins-core container-selinux
-sudo dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
-sudo dnf -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+# Rocky 10 usa DNF5; se o comando antigo --add-repo não existir:
+sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/rhel/docker-ce.repo
+sudo dnf -y install --allowerasing docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo systemctl enable --now docker
 sudo usermod -aG docker vektor
 newgrp docker
 docker compose version
 ```
 
+Se `docker.service` falhar no Rocky 10 com erro de `addrtype` / `NAT chain DOCKER`,
+o kernel não tem o módulo `xt_addrtype` carregado. Tente primeiro:
+
+```bash
+sudo modprobe xt_addrtype
+sudo systemctl reset-failed docker.service
+sudo systemctl start docker
+```
+
+Se o módulo não existir no kernel, use o backend nftables do Docker 29+ (o
+Rocky 10 já usa nftables):
+
+```bash
+echo 'net.ipv4.ip_forward=1' | sudo tee /etc/sysctl.d/99-docker.conf
+sudo sysctl --system
+
+sudo mkdir -p /etc/docker
+cat <<'EOF' | sudo tee /etc/docker/daemon.json
+{
+  "firewall-backend": "nftables"
+}
+EOF
+
+sudo systemctl reset-failed docker.service
+sudo systemctl start docker
+sudo docker run --rm hello-world
+```
+
 > `newgrp` abre um shell novo; se preferir, saia e entre de novo por SSH.
 > No Rocky, mantenha o SELinux em `Enforcing`; não desligue por conveniência.
-> O Docker publica portas via iptables, então confirme com
+> O Docker publica portas via iptables/nftables, então confirme com
 > `sudo ss -lntp` que só 22/80/443 estão expostos.
 
 ### 3.1 Acesso ao `Vektor` privado (sem deploy key)
