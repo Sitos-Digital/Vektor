@@ -524,6 +524,7 @@ Checklist:
 | `!override` / `!reset` inválido | Compose < 2.24 | atualize Docker Compose |
 | `extends ... no such file` | `vendor/faro` ausente | `make setup` |
 | build do Next morre por OOM | 6 GB + build paralelo | swap, `docker compose build sistema` isolado |
+| `docker.service` falha no Rocky 10 com `Extension addrtype ... missing kernel module` | `xt_addrtype` ausente no kernel 6.12 / Docker usando iptables-nft | [`docker-rocky10.md`](./docker-rocky10.md): carregar o módulo ou usar `firewall-backend: nftables` |
 | `DATABASE_URL` inválida | senha com caractere especial | use a senha hex gerada; não edite à mão |
 | schema não criado | `node scripts/db.mjs` falhou | `make logs-faro`; confira Postgres e `make migrate` |
 | Caddy não emite cert | DNS ou porta 80 fechada | DNS-only na Cloudflare; `firewall-cmd --add-service=http`; logs do Caddy |
