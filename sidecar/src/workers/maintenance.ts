@@ -7,14 +7,21 @@ import { log } from "../lib/logger.js";
 export async function runMaintenance(): Promise<Record<string, unknown>> {
   if (env.dryRun) return { worker: "maintenance", modo: "dry-run" };
 
-  const vencidas = await query<{ id: string; negocioId: string }>(
-    `select id, "negocioId" from "Previa"
-     where "expiraEm" < now() and "linkPublico" is not null and status <> 'DESCARTADA'
-     order by "expiraEm" asc limit 50`,
+  const vencidas = await query<{ id: string; negocioId: string; etapa: string }>(
+    `select p.id, p."negocioId", n.etapa
+     from "Previa" p
+     join "Negocio" n on n.id = p."negocioId"
+     where p."expiraEm" < now() and p."linkPublico" is not null and p.status <> 'DESCARTADA'
+     order by p."expiraEm" asc limit 50`,
   );
   for (const previa of vencidas) {
     try {
       await faro.patchPrevia(previa.id, { publicar: false, status: "DESCARTADA" });
+      if (!["RESPONDEU", "FECHADO"].includes(previa.etapa)) {
+        await faro.moverEtapa(previa.negocioId, "DESCARTADO", "outro").catch((erro) => {
+          log.warn("maintenance.descarte_falhou", { leadId: previa.negocioId, erro: erro instanceof Error ? erro.message : String(erro) });
+        });
+      }
       log.info("maintenance.previa_expirada", { previaId: previa.id, leadId: previa.negocioId });
     } catch (erro) {
       log.warn("maintenance.previa_falhou", { previaId: previa.id, erro: erro instanceof Error ? erro.message : String(erro) });

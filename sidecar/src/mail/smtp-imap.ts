@@ -115,9 +115,13 @@ export class EmailEngine {
       secure: caixa.imapSecure,
       auth: { user: caixa.imapUser, pass: caixa.imapPass },
       logger: false,
+      connectionTimeout: 15_000,
+      greetingTimeout: 15_000,
+      socketTimeout: 30_000,
     });
 
     const mensagens: MensagemRecebida[] = [];
+    const lidos: number[] = [];
     await cliente.connect();
     const lock = await cliente.getMailboxLock("INBOX");
     try {
@@ -125,7 +129,12 @@ export class EmailEngine {
         if (!item.source) continue;
         const parsed = await simpleParser(item.source);
         mensagens.push(this.converter(caixa.id, item.uid, parsed));
-        await cliente.messageFlagsAdd(item.uid, ["\\Seen"], { uid: true }).catch(() => undefined);
+        lidos.push(item.uid);
+      }
+      // Marcar como lido só depois de fechar o stream do FETCH: STORE durante o
+      // loop faz o ImapFlow esperar o próprio FETCH (deadlock no cadence).
+      if (lidos.length) {
+        await cliente.messageFlagsAdd(lidos.join(","), ["\\Seen"], { uid: true }).catch(() => undefined);
       }
     } finally {
       lock.release();

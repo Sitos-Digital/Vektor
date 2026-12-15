@@ -32,7 +32,9 @@ export async function presencaDigital(dados: {
 
   try {
     const url = new URL(env.openserpUrl);
-    url.pathname = `${url.pathname.replace(/\/+$/, "")}/search`;
+    if (!/\/search\/?$/.test(url.pathname)) {
+      url.pathname = `${url.pathname.replace(/\/+$/, "")}/search`;
+    }
     url.searchParams.set("q", `${dados.nome} ${dados.cidade ?? ""}`.trim());
     url.searchParams.set("engine", "google");
     const headers: Record<string, string> = { accept: "application/json" };

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 
 import { env } from "./env.js";
@@ -223,16 +224,16 @@ export async function inserirTouch(dados: {
 }): Promise<TouchRow | null> {
   return queryOne<TouchRow>(
     `insert into outreach_touches
-      (negocio_id, canal, tentativa_tipo, enviado_em, dia_semana_envio, hora_envio,
+      (id, negocio_id, canal, tentativa_tipo, enviado_em, dia_semana_envio, hora_envio,
        respondeu_em, status, externo_id, caixa, assunto, corpo)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
      on conflict (externo_id) do nothing
      returning id, negocio_id as "negocioId", canal, tentativa_tipo as "tentativaTipo",
                enviado_em as "enviadoEm", dia_semana_envio as "diaSemanaEnvio", hora_envio as "horaEnvio",
                respondeu_em as "respondeuEm", status, externo_id as "externoId", caixa, assunto, corpo,
                criado_em as "criadoEm"`,
     [
-      dados.negocioId, dados.canal, dados.tentativaTipo, dados.enviadoEm ?? null,
+      randomUUID(), dados.negocioId, dados.canal, dados.tentativaTipo, dados.enviadoEm ?? null,
       dados.diaSemanaEnvio ?? null, dados.horaEnvio ?? null, dados.respondeuEm ?? null,
       dados.status ?? "enviado", dados.externoId ?? null, dados.caixa ?? null,
       dados.assunto ?? null, dados.corpo ?? null,
@@ -271,9 +272,9 @@ export async function inserirMedia(dados: {
   aprovado?: boolean;
 }): Promise<void> {
   await query(
-    `insert into lead_media (negocio_id, origem, categoria, url_original, svg_otimizado, confianca, aprovado)
-     values ($1,$2,$3,$4,$5,$6,$7)`,
-    [dados.negocioId, dados.origem, dados.categoria, dados.urlOriginal, dados.svgOtimizado ?? null, dados.confianca ?? null, dados.aprovado ?? true],
+    `insert into lead_media (id, negocio_id, origem, categoria, url_original, svg_otimizado, confianca, aprovado)
+     values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [randomUUID(), dados.negocioId, dados.origem, dados.categoria, dados.urlOriginal, dados.svgOtimizado ?? null, dados.confianca ?? null, dados.aprovado ?? true],
   );
 }
 
@@ -286,10 +287,10 @@ export async function celulas(): Promise<CellRow[]> {
 
 export async function criarCelula(nicho: string, regiao: string): Promise<CellRow> {
   const row = await queryOne<CellRow>(
-    `insert into thompson_cells (nicho, regiao, atualizado_em) values ($1,$2,now())
+    `insert into thompson_cells (id, nicho, regiao, atualizado_em) values ($1,$2,$3,now())
      on conflict (nicho, regiao) do update set nicho = excluded.nicho, atualizado_em = now()
      returning id, nicho, regiao, alpha, beta, quarentena_ate as "quarentenaAte", ultima_coleta as "ultimaColeta"`,
-    [nicho, regiao],
+    [randomUUID(), nicho, regiao],
   );
   if (!row) throw new Error("Não foi possível criar a célula Thompson.");
   return row;

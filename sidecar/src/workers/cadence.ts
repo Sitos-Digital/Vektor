@@ -241,7 +241,7 @@ export async function runCadence(): Promise<Record<string, unknown>> {
     `select * from "Negocio"
      where etapa in ('PREVIA_PRONTA','CONTATADO')
        and coalesce(subestado, '') not in ('whatsapp','fila_instagram','sem_resposta','optout','descartado','anonimizado')
-       and coalesce(conversaPausada, false) = false
+       and coalesce("conversaPausada", false) = false
      order by "atualizadoEm" asc limit 20`,
   );
 
