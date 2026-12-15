@@ -25,37 +25,43 @@ const openrouter = (id: string): ModeloLlm => ({
 });
 
 /**
- * Cadeia de fallback por tarefa (docs/models.md). O OpenRouter é sempre o
- * último recurso; IDs de modelo só existem aqui.
+ * Cadeia de fallback por tarefa (docs/models.md). O OpenRouter é o primeiro
+ * provedor; o Zen fica em seguida. IDs de modelo só existem aqui.
  */
 export const CADEIAS: Record<TarefaLlm, ModeloLlm[]> = {
   midia: [
+    openrouter(env.openrouterModel),
     zen("qwen3.8-omni-flash", 0.113, 0.382),
     zen("gpt-6-luna", 0.1, 0.5),
-    openrouter(env.openrouterModel),
   ],
   decisao: [
+    openrouter(env.openrouterModel),
     zen("jev-1.14", 0.042, 0),
     zen("gpt-6-luna", 0.1, 0.5),
-    openrouter(env.openrouterModel),
   ],
   geracao: [
+    openrouter(env.openrouterModel),
     zen("deepseek-v4.1-flash", 0.12, 0.48),
     zen("glm-5.3-flash", 0.15, 0.5),
-    openrouter(env.openrouterModel),
   ],
   auditoria: [
+    openrouter(env.openrouterModel),
     zen("gpt-6-luna", 0.1, 0.5),
     zen("gemini-3.5-flash-lite", 0.3, 2.5),
-    openrouter(env.openrouterModel),
   ],
   copy: [
+    openrouter(env.openrouterModel),
     zen("deepseek-v4.1-flash", 0.12, 0.48),
     zen("qwen3.8-flash", 0.15, 0.47),
-    openrouter(env.openrouterModel),
   ],
-  probe: [zen("jev-1.14", 0.042, 0)],
-  expansao: [zen("jev-1.14", 0.042, 0)],
+  probe: [
+    openrouter(env.openrouterModel),
+    zen("jev-1.14", 0.042, 0),
+  ],
+  expansao: [
+    openrouter(env.openrouterModel),
+    zen("jev-1.14", 0.042, 0),
+  ],
 };
 
 /** Todos os IDs permitidos. Startup falha se aparecer um ID fora daqui. */

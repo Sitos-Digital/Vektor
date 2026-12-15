@@ -114,19 +114,21 @@ export const env = {
   opencodeBaseUrl: texto("OPENCODE_BASE_URL", "https://opencode.ai/inference/openai/v1").replace(/\/+$/, ""),
   openrouterApiKey: texto("OPENROUTER_API_KEY"),
   openrouterBaseUrl: texto("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").replace(/\/+$/, ""),
-  openrouterModel: texto("OPENROUTER_MODEL", "google/gemini-3.5-flash-lite"),
+  openrouterModel: texto("OPENROUTER_MODEL", "tencent/hy4-flash"),
   llmLeadBudgetBrl: numero("LLM_LEAD_BUDGET_BRL", 2),
   llmMonthlyBudgetBrl: numero("LLM_MONTHLY_BUDGET_BRL", 150),
   usdBrlRate: numero("USD_BRL_RATE", 5.5),
   llmProbeIntervaloMs: numero("LLM_PROBE_INTERVALO_MS", 5 * 60_000),
 
   // Site
+  siteTema: texto("SITE_TEMA", "Corporate / Enterprise Clean"),
   siteAuditTentativas: numero("SITE_AUDIT_TENTATIVAS", 2),
   siteAuditDesktop: texto("SITE_AUDIT_DESKTOP", "1440x900"),
   siteAuditMobile: texto("SITE_AUDIT_MOBILE", "390x844"),
   chromiumLockTimeoutMs: numero("CHROMIUM_LOCK_TIMEOUT_MS", 15 * 60_000),
   chromiumExecutablePath: texto("CHROMIUM_EXECUTABLE_PATH"),
   siteBuilderIntervaloMs: numero("SITE_BUILDER_INTERVALO_MS", 2 * 60_000),
+  siteBuilderStaleMs: numero("SITE_BUILDER_STALE_MS", 10 * 60_000),
   geminiApiKey: texto("GEMINI_API_KEY"),
 
   // E-mail / cadência

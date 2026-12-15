@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { query, queryOne } from "./db.js";
@@ -128,11 +129,11 @@ async function registrarChamada(dados: {
 }): Promise<void> {
   try {
     await query(
-      `insert into llm_calls (lead_id, tarefa, provedor, modelo, tokens_in, tokens_out,
+      `insert into llm_calls (id, lead_id, tarefa, provedor, modelo, tokens_in, tokens_out,
         custo_usd, latencia_ms, status, fallback_de)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
       [
-        dados.leadId, dados.tarefa, dados.provedor, dados.modelo, dados.tokensIn, dados.tokensOut,
+        randomUUID(), dados.leadId, dados.tarefa, dados.provedor, dados.modelo, dados.tokensIn, dados.tokensOut,
         dados.custo, dados.latenciaMs, dados.status, dados.fallbackDe ?? null,
       ],
     );
@@ -142,8 +143,8 @@ async function registrarChamada(dados: {
 }
 
 type RespostaApi = {
-  choices?: Array<{ message?: { content?: string } }>;
-  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
+  usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
   error?: { message?: string; type?: string };
 };
 
@@ -173,6 +174,7 @@ async function executarModelo(
         temperature: opcoes.temperature,
         max_tokens: opcoes.maxTokens,
         stream: false,
+        ...(modelo.provedor === "openrouter" && /hy4/i.test(modelo.id) ? { reasoning: { enabled: false } } : {}),
       }),
       signal: AbortSignal.timeout(90_000),
     });
@@ -193,11 +195,23 @@ async function executarModelo(
       throw new LlmIndisponivelError(`${modelo.provedor}/${modelo.id}: ${detalhe}`);
     }
 
+    const finishReason = corpo.choices?.[0]?.finish_reason;
     const texto = corpo.choices?.[0]?.message?.content ?? "";
     const tokensIn = corpo.usage?.prompt_tokens ?? 0;
     const tokensOut = corpo.usage?.completion_tokens ?? 0;
-    const { custo } = custoUsd(modelo, tokensIn, tokensOut);
+    const custo = modelo.provedor === "openrouter"
+      ? Number(corpo.usage?.cost ?? 0)
+      : custoUsd(modelo, tokensIn, tokensOut).custo;
     const latenciaMs = Date.now() - inicio;
+    if (finishReason === "length" || !texto.trim()) {
+      await registrarChamada({
+        leadId: opcoes.leadId, tarefa, provedor: modelo.provedor, modelo: modelo.id,
+        tokensIn, tokensOut, custo, latenciaMs, status: "erro", fallbackDe: opcoes.fallbackDe,
+      });
+      throw new LlmIndisponivelError(
+        `${modelo.provedor}/${modelo.id}: ${finishReason === "length" ? "resposta truncada por limite de tokens" : "resposta vazia"}`,
+      );
+    }
     registrarSucesso(modelo.provedor);
     await registrarChamada({
       leadId: opcoes.leadId, tarefa, provedor: modelo.provedor, modelo: modelo.id,
@@ -240,17 +254,23 @@ export async function chamarTexto(
       fallbackDe ??= `${modelo.provedor}:${modelo.id}`;
       continue;
     }
-    try {
-      return await executarModelo(tarefa, modelo, mensagens, {
-        leadId,
-        maxTokens: opcoes.maxTokens ?? 2_000,
-        temperature: opcoes.temperature ?? 0.2,
-        fallbackDe,
-      });
-    } catch (erro) {
-      if (erro instanceof LlmCredencialError || erro instanceof LlmOrcamentoError) throw erro;
-      ultimoErro = erro;
-      fallbackDe ??= `${modelo.provedor}:${modelo.id}`;
+    for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
+      try {
+        return await executarModelo(tarefa, modelo, mensagens, {
+          leadId,
+          maxTokens: opcoes.maxTokens ?? 2_000,
+          temperature: opcoes.temperature ?? 0.2,
+          fallbackDe,
+        });
+      } catch (erro) {
+        if (erro instanceof LlmCredencialError || erro instanceof LlmOrcamentoError) throw erro;
+        ultimoErro = erro;
+        if (tentativa < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 1_500));
+          continue;
+        }
+        fallbackDe ??= `${modelo.provedor}:${modelo.id}`;
+      }
     }
   }
   throw new LlmIndisponivelError(

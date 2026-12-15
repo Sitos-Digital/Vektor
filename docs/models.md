@@ -14,7 +14,7 @@ Restrição do projeto: **somente** OpenCode Console/Zen, OpenCode Go e OpenRout
 | Visão | Sim, ampla | Sem garantia no catálogo |
 | Uso no projeto | **Produção (sidecar)** | **Desenvolvimento** do próprio sidecar |
 
-**Decisão de arquitetura:** o *brain* de produção é o **Zen**. O Go é assinatura de codificação — usá-lo para classificar imagem e escrever e-mail frio fica fora do perfil de tráfego previsto e não tem visão garantida. Ele serve para construir o sidecar, não para operá-lo.
+**Decisão de arquitetura (revisada em 15/12/2026):** o *brain* de produção usa **OpenRouter como provedor primário** e **Zen como primeiro fallback**. O Go é assinatura de codificação — usá-lo para classificar imagem e escrever e-mail frio fica fora do perfil de tráfego previsto e não tem visão garantida. Ele serve para construir o sidecar, não para operá-lo.
 
 > Modelos gratuitos de chat só funcionam dentro do OpenCode ("free-tier chat models require OpenCode"). O sidecar é cliente externo: **não conte com modelo grátis**.
 
@@ -53,9 +53,9 @@ Some o custo de crédito: **4,6% + US$ 0,31 por compra** no Zen. Em compras pequ
 Segundo provedor, com o mesmo cliente OpenAI-compatible:
 
 - Base: `https://openrouter.ai/api/v1`; IDs no formato `provedor/modelo`.
-- Usar quando: o Zen não tiver o modelo, houver incidente, ou a avaliação visual exigir um modelo específico.
+- Usar como padrão (primeiro da cadeia) por decisão operacional de 15/12/2026; o Zen entra como fallback.
 - Preço é o do provedor no momento da chamada — não fixe valores em código; registre o custo devolvido.
-- Não usar como padrão: dois provedores com o mesmo prompt geram respostas diferentes e dificultam comparar qualidade.
+- Preço é o do provedor no momento da chamada; o sidecar registra `usage.cost` devolvido pelo OpenRouter (sem preços fixos em `models.ts`).
 
 ## Regras de implementação
 
@@ -71,9 +71,9 @@ Segundo provedor, com o mesmo cliente OpenAI-compatible:
 ## Cadeia de fallback
 
 ```text
-classificação:  qwen3.8-omni-flash → gpt-6-luna → openrouter (gemini flash)
-decisão:        jev-1.14 → gpt-6-luna (chat, resposta estruturada)
-geração:        deepseek-v4.1-flash → glm-5.3-flash → openrouter
-auditoria:      gpt-6-luna → gemini-3.5-flash-lite → openrouter
-copy:           deepseek-v4.1-flash → qwen3.8-flash → openrouter
+classificação:  openrouter (hy4 flash) → qwen3.8-omni-flash → gpt-6-luna
+decisão:        openrouter (hy4 flash) → jev-1.14 → gpt-6-luna
+geração:        openrouter (hy4 flash) → deepseek-v4.1-flash → glm-5.3-flash
+auditoria:      openrouter (hy4 flash) → gpt-6-luna → gemini-3.5-flash-lite
+copy:           openrouter (hy4 flash) → deepseek-v4.1-flash → qwen3.8-flash
 ```

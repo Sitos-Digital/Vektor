@@ -19,7 +19,7 @@ Registro enxuto (ADR-lite). Uma decisão fechada entra em **Decidido** com o mot
 | Q10 — "Apollo?" | **Apollo grátis condicional**: 75 créditos/mês, só `score ≥ 60` (ou ≥ 55 sem site) e sem e-mail, com contador próprio. Ver D39. |
 | Q11 — "Quem envia os e-mails?" | **SMTP/IMAP próprio** no sidecar — confirma D14. |
 | Q13 — "Modelo por nicho ou por lead?" | **Por nicho**: um modelo aprovado por contrato, variação por `valores` e SVG. |
-| LLM — "Qual fornecedor?" | **Zen em produção, Go só em desenvolvimento, OpenRouter como fallback.** Roteamento e preços em `docs/models.md`. |
+| LLM — "Qual fornecedor?" | **OpenRouter em produção (primário), Zen como fallback, Go só em desenvolvimento** (revisado em 15/12/2026). Roteamento e preços em `docs/models.md`. |
 
 ## Decidido
 
@@ -48,7 +48,7 @@ Registro enxuto (ADR-lite). Uma decisão fechada entra em **Decidido** com o mot
 | D21 | **Teto de R$ 2,00 de LLM por lead** | Margem previsível; custo medido em `llm_calls` | Acumulado por lead; ao estourar, aborta geração/auditoria e registra motivo |
 | D22 | **Apollo grátis condicional** | Preserva a cota de 75 créditos/mês | Contador mensal; só `score ≥ 60` sem e-mail; sem e-mail após Apollo, segue por telefone |
 | D23 | **LGPD por interesse legítimo com opt-out** | Contato B2B com base legal, aviso e saída fácil | Aviso de origem no D0, opt-out em 1 clique, retenção de 90 dias após o último toque; hash de opt-out permanente |
-| D24 | **LLM: Zen em produção, Go só em desenvolvimento, OpenRouter como fallback** | Go é assinatura de modelos de código, sem visão garantida e com tráfego monitorado; Zen é pay-as-you-go e cobre visão | Roteamento fixo em `docs/models.md`; IDs em `models.ts`; custo por chamada alimenta o teto de R$ 2,00 |
+| D24 | **LLM: OpenRouter primário, Zen como fallback, Go só em desenvolvimento** (revisado em 15/12/2026) | Zen estava sem saldo; OpenRouter assume a produção com o mesmo cliente OpenAI-compatible | Roteamento fixo em `docs/models.md`; IDs em `models.ts`; custo por chamada alimenta o teto de R$ 2,00 |
 | D25 | **Circuit breaker por provedor + alertas de LLM (A1–A14)** | Provedor de LLM cai sem derrubar container: o Beszel fica verde e o funil para | Regras em `docs/alerts.md`; `401/403` para tudo na hora; `llm_calls` e `alert_state` no Postgres |
 | D26 | **Site pago fica no Cloudflare Pages**, com domínio próprio do cliente ou `nome-empresa.sitos.digital` | CDN e TLS resolvidos; mesma infraestrutura da prévia | **Prévia** segue no projeto único `faro-previas`; **site pago** ganha projeto Pages próprio (criado pela API) + domínio do cliente, porque domínio customizado aponta para a raiz do projeto |
 | D27 | **Cobrança única: R$ 600 (BR) e US$ 350 (EUA)** | Sem recorrência; decisão comercial do operador | Hospedagem e suporte ficam por conta própria para sempre → limitar clientes por VPS e medir custo por site |
