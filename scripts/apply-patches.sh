@@ -32,7 +32,8 @@ for patch in "${PATCHES[@]}"; do
   nome="$(basename "$patch")"
 
   # Já aplicado (no working tree ou em um commit do fork)? Não duplica.
-  if git apply --reverse --check "$patch" >/dev/null 2>&1; then
+  # O fallback com -C1 cobre patches posteriores que alteram contexto do mesmo arquivo.
+  if git apply --reverse --check "$patch" >/dev/null 2>&1 || git apply --reverse --check -C1 "$patch" >/dev/null 2>&1; then
     log "já aplicado: $nome"
     continue
   fi

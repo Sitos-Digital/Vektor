@@ -1,0 +1,32 @@
+diff --git a/prisma/schema.base.prisma b/prisma/schema.base.prisma
+index 8407d5d..208f9fe 100644
+--- a/prisma/schema.base.prisma
++++ b/prisma/schema.base.prisma
+@@ -84,6 +84,7 @@ model Negocio {
+   contatadoEm        DateTime?
+   criadoEm           DateTime  @default(now())
+   atualizadoEm       DateTime  @updatedAt
++  leadReviews        LeadReview[]
+   eventos            Evento[]
+   previas            Previa[]
+   cobrancas          Cobranca[]
+@@ -654,3 +655,19 @@ model SidecarCounter {
+ 
+   @@map("sidecar_counters")
+ }
++
++/// Avaliações reais coletadas do Google Maps via Playwright (usadas na prova social).
++model LeadReview {
++  id           String   @id @default(cuid())
++  negocioId    String   @map("negocio_id")
++  negocio      Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
++  autor        String
++  nota         Int?
++  texto        String
++  dataRelativa String?  @map("data_relativa")
++  criadoEm     DateTime @default(now()) @map("criado_em")
++
++  @@unique([negocioId, autor, texto])
++  @@index([negocioId])
++  @@map("lead_reviews")
++}

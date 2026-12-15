@@ -1,0 +1,15 @@
+diff --git a/Dockerfile b/Dockerfile
+index 100366c..484c579 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -12,7 +12,9 @@ RUN npm ci
+ COPY . .
+ ARG DATABASE_URL=file:./dados/faro.db
+ ENV DATABASE_URL=$DATABASE_URL
+-RUN npm run build
++# Gera o client para o provedor do ARG e compila o Next sem exigir banco
++# acessível no build; o db push roda no CMD, com o DATABASE_URL real.
++RUN node scripts/db.mjs --gerar && npx next build
+ 
+ FROM node:22-bookworm-slim
+ WORKDIR /app
