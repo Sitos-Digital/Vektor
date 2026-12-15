@@ -11,7 +11,7 @@ cd "$ROOT"
 log() { printf '\033[1;34m[cron]\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m[cron]\033[0m %s\n' "$*" >&2; exit 1; }
 
-command -v crontab >/dev/null 2>&1 || die "crontab não instalado (apt install cron)."
+command -v crontab >/dev/null 2>&1 || die "crontab não instalado (dnf install cronie no Rocky)."
 command -v docker >/dev/null 2>&1 || die "docker não está no PATH."
 chmod +x scripts/backup-r2.sh
 mkdir -p logs
@@ -24,6 +24,8 @@ printf '%s\n%s\n' "$NOVO" "$LINHA" | sed '/^$/d' | crontab -
 
 log "agendado: $LINHA"
 log "log: $ROOT/logs/backup.log"
-if command -v systemctl >/dev/null 2>&1 && ! systemctl is-active --quiet cron; then
-  log "atenção: o serviço cron não está ativo (systemctl enable --now cron)."
+if command -v systemctl >/dev/null 2>&1 \
+  && ! systemctl is-active --quiet cron \
+  && ! systemctl is-active --quiet crond; then
+  log "atenção: o serviço cron/crond não está ativo (systemctl enable --now crond)."
 fi

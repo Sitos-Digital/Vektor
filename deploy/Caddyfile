@@ -12,21 +12,15 @@
 	email {$ACME_EMAIL:admin@example.com}
 }
 
-{$PAINEL_DOMINIO:localhost} {
-	encode zstd gzip
-
+(vektor_tls) {
 	tls {
 		issuer acme {
 			disable_tlsalpn_challenge
 		}
 	}
+}
 
-	reverse_proxy sistema:3000 {
-		transport http {
-			read_timeout 360s
-		}
-	}
-
+(vektor_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
@@ -34,6 +28,33 @@
 		X-Frame-Options "SAMEORIGIN"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
+	}
+}
+
+{$PAINEL_DOMINIO:localhost} {
+	encode zstd gzip
+	import vektor_tls
+	import vektor_headers
+
+	reverse_proxy sistema:3000 {
+		transport http {
+			read_timeout 360s
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+{$BESZEL_DOMINIO:beszel.getsitos.digital} {
+	encode zstd gzip
+	import vektor_tls
+	import vektor_headers
+
+	reverse_proxy beszel:8090 {
+		flush_interval -1
 	}
 
 	log {

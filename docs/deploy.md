@@ -388,12 +388,19 @@ curl -s https://painel.seudominio.com/api/v1 \
 
 ## 8. Beszel, Telegram e Uptime Kuma
 
-O hub sobe com a stack base:
+O hub sobe com a stack base. O Caddy (profile `proxy`) publica o Beszel em
+`beszel.getsitos.digital` (`BESZEL_DOMINIO`, padrão) atrás do TLS automático,
+então crie o registro DNS `A` apontando para a VPS antes de subir o proxy.
+Também é possível acessar por túnel SSH:
 
 ```bash
 ssh -L 8090:127.0.0.1:8090 vektor@IP_DA_VPS
-# http://localhost:8090 → criar admin → Add system
+# http://localhost:8090 ou https://beszel.getsitos.digital → criar admin → Add system
 ```
+
+Defina `BESZEL_APP_URL=https://beszel.getsitos.digital` no `.env` (usado nos
+links de notificação do Beszel); `BESZEL_HUB_URL` continua interno
+(`http://127.0.0.1:8090`) para o agent.
 
 Copie a **chave pública** do sistema criado para `BESZEL_KEY` no `.env`
 (o `BESZEL_TOKEN` é opcional; use um token de `/settings/tokens` se o hub

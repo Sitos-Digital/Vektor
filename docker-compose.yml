@@ -70,6 +70,12 @@ services:
       file: vendor/faro/docker-compose.yml
       service: sistema
     container_name: vektor-sistema
+    build:
+      context: vendor/faro
+      dockerfile: Dockerfile
+      args:
+        # Só define o provedor do client Prisma no build; o .env sobrescreve em runtime.
+        DATABASE_URL: postgresql://build:build@localhost:5432/faro
     <<: *restart
     ports: !override
       - "127.0.0.1:${PAINEL_PORTA:-3000}:3000"
@@ -224,7 +230,7 @@ services:
     volumes:
       - beszel_data:/beszel_data
     environment:
-      APP_URL: ${BESZEL_HUB_URL:-http://127.0.0.1:8090}
+      APP_URL: ${BESZEL_APP_URL:-https://beszel.getsitos.digital}
       TZ: ${TZ:-America/Sao_Paulo}
     healthcheck:
       test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090"]
@@ -291,6 +297,7 @@ services:
       - "443:443/udp"
     environment:
       PAINEL_DOMINIO: ${PAINEL_DOMINIO}
+      BESZEL_DOMINIO: ${BESZEL_DOMINIO:-beszel.getsitos.digital}
       ACME_EMAIL: ${ACME_EMAIL:-}
       TZ: ${TZ:-America/Sao_Paulo}
     volumes:
@@ -299,6 +306,8 @@ services:
       - caddy_config:/config
     depends_on:
       sistema:
+        condition: service_healthy
+      beszel:
         condition: service_healthy
     deploy:
       resources:
