@@ -15,12 +15,25 @@ export type SkillLocal = {
 };
 
 async function listarArquivos(dir: string): Promise<string[]> {
-  try {
-    const entradas = await fs.readdir(dir, { withFileTypes: true });
-    return entradas.flatMap((e) => (e.isDirectory() ? [] : [path.join(dir, e.name)]));
-  } catch {
-    return [];
+  const achados: string[] = [];
+  async function andar(atual: string): Promise<void> {
+    const entradas = await fs.readdir(atual, { withFileTypes: true }).catch(() => []);
+    for (const e of entradas) {
+      if (e.name.startsWith(".")) continue;
+      const caminho = path.join(atual, e.name);
+      if (e.isDirectory()) await andar(caminho);
+      else achados.push(caminho);
+    }
   }
+  await andar(dir);
+  return achados.sort();
+}
+
+function campoFrontmatter(conteudo: string, chave: string): string | null {
+  const fm = conteudo.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!fm?.[1]) return null;
+  const linha = fm[1].match(new RegExp(`^${chave}:\\s*(.+)$`, "m"))?.[1]?.trim();
+  return linha ? linha.replace(/^['"]|['"]$/g, "") : null;
 }
 
 async function lerSkillDaPasta(pasta: string): Promise<SkillLocal | null> {
@@ -28,17 +41,26 @@ async function lerSkillDaPasta(pasta: string): Promise<SkillLocal | null> {
   try {
     const conteudo = await fs.readFile(arquivo, "utf8");
     const slug = path.basename(pasta);
-    const titulo = conteudo.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? slug;
-    const descricao = conteudo
-      .split(/\r?\n/)
-      .find((l) => l.trim() && !l.startsWith("#"))
-      ?.trim()
-      .slice(0, 400) ?? titulo;
-    const contratos = await listarArquivos(path.join(pasta, "contracts"));
+    const titulo = conteudo.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? campoFrontmatter(conteudo, "name") ?? slug;
+    const descricao = (campoFrontmatter(conteudo, "description")
+      ?? conteudo
+        .split(/\r?\n/)
+        .find((l) => l.trim() && !l.startsWith("#") && l.trim() !== "---")
+        ?.trim()
+      ?? titulo).slice(0, 400);
+    const pastas = [["contracts", path.join(pasta, "contracts")], ["references", path.join(pasta, "references")]] as const;
+    const arquivos = (await Promise.all(
+      pastas.map(async ([prefixo, dir]) =>
+        (await listarArquivos(dir)).map((caminho) => ({
+          nome: `${prefixo}/${path.relative(dir, caminho).split(path.sep).join("/")}`,
+          caminho,
+        })),
+      ),
+    )).flat();
     const referencias = await Promise.all(
-      contratos.map(async (arquivoContrato) => ({
-        nome: path.basename(arquivoContrato),
-        conteudo: await fs.readFile(arquivoContrato, "utf8"),
+      arquivos.map(async ({ nome, caminho }) => ({
+        nome,
+        conteudo: await fs.readFile(caminho, "utf8"),
       })),
     );
     return { slug, nome: titulo, descricao, conteudo, referencias };

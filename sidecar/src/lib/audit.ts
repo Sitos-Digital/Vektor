@@ -37,6 +37,13 @@ export async function auditarPrevia(url: string, leadId: string | null): Promise
       const erros: string[] = [];
       pagina.on("pageerror", (e) => erros.push(e.message));
       await pagina.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
+      const altura = Number(await pagina.evaluate("document.body.scrollHeight")) || 0;
+      for (let y = 0; y < altura; y += 600) {
+        await pagina.mouse.wheel(0, 600);
+        await pagina.waitForTimeout(60);
+      }
+      await pagina.evaluate("window.scrollTo(0, 0)");
+      await pagina.waitForTimeout(400);
       const png = await pagina.screenshot({ fullPage: true, type: "png" });
       const reduzida = await sharp(png).resize({ width: 1_200, withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer();
       capturas.push(`data:image/jpeg;base64,${reduzida.toString("base64")}`);
