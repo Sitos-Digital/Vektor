@@ -100,11 +100,3 @@ export async function lerSkill(slug: string): Promise<SkillLocal | null> {
   return lerSkillDaPasta(path.join(DIR_SKILLS, slug));
 }
 
-export async function lerContrato(nicho: string): Promise<Record<string, unknown> | null> {
-  try {
-    const bruto = await fs.readFile(path.join(DIR_SKILLS, "vektor-gerador-site", "contracts", `${nicho}.json`), "utf8");
-    return JSON.parse(bruto) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-}

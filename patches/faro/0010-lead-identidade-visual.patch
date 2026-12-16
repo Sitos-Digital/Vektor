@@ -1,0 +1,15 @@
+diff --git a/prisma/schema.base.prisma b/prisma/schema.base.prisma
+index 208f9fe..906f7b0 100644
+--- a/prisma/schema.base.prisma
++++ b/prisma/schema.base.prisma
+@@ -548,7 +548,9 @@ model LeadMedia {
+   categoria    String
+   urlOriginal  String?  @map("url_original")
+   svgOtimizado String?  @map("svg_otimizado")
+-  /// Confiança da classificação (0–1); pessoas nunca são publicadas (D34).
++  /// JSON da identidade visual extraída de logo/símbolo (cores, formas, tipografia).
++  identidade   String?
++  /// Confiança da classificação (0-1); pessoas nunca são publicadas (D34).
+   confianca    Float?
+   aprovado     Boolean  @default(false)
+   criadoEm     DateTime @default(now()) @map("criado_em")

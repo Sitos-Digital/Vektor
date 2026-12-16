@@ -5,13 +5,13 @@
 **Depende de:** Fases 2 e 3; Q3 e Q6 decididas (job no sidecar, advisory lock no Postgres).
 
 > **Estado:** implementação inicial em `sidecar/src/workers/site-builder.ts`,
-> `sidecar/src/lib/audit.ts`, `skills/vektor-gerador-site/` e no lock
-> compartilhado. Playwright/Faro/Cloudflare ainda não foram homologados.
+> `sidecar/src/lib/audit.ts`, `skills/ui-craft/` (incluindo `references/ux-checklist.md`),
+> `skills/lp-aida-high-conversion/` e no lock compartilhado. Playwright/Faro/Cloudflare ainda não foram homologados.
 
 ## Entregáveis
 
-- [ ] `skills/vektor-gerador-site/SKILL.md`: estrutura semântica responsiva, contraste, uso de SVG ou monograma, seções obrigatórias, proibição de depoimentos/prêmios/dados inventados e **proibição de imagens de pessoas** (D34).
-- [ ] `skills/vektor-gerador-site/contracts/estetica.json` como contrato do piloto: procedimentos, profissionais, cidade/bairro, Instagram e horários; `odontologia.json` entra em seguida como segundo exemplo (campos obrigatórios como CRO).
+- [ ] `skills/ui-craft/` (tema, anti-slop, componentes, acessibilidade, responsividade e `references/ux-checklist.md`) e `skills/lp-aida-high-conversion/` (AIDA, copy, prova social e conversão) como únicas skills de geração do site; o prompt mantém as regras de não inventar dados, não usar fotos de pessoas e usar SVG ou monograma.
+- [ ] Auditoria da prévia gerada com Playwright MCP + `references/ux-checklist.md`.
 - [ ] `skills/vektor-copy-multicanal/SKILL.md`: AIDA (dor → prova/prévia → CTA), regras por canal, limites de tamanho, consulta obrigatória a `outreach_touches`, lista negra.
 - [ ] Sync idempotente via `POST /api/v1/skills` no startup.
 - [ ] `sidecar/src/lib/chromium-lock.ts`: **advisory lock do Postgres** (`pg_try_advisory_lock`), com timeout, tentativa com espera e liberação explícita — e o **patch correspondente em `servicos/rastro`** para que o rastro adquira a mesma chave (D37).

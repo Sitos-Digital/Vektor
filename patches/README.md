@@ -32,5 +32,5 @@ da mudança é o fork + o patch aqui.
 
 | Pasta | Fork | Estado |
 | :--- | :--- | :--- |
-| [`faro/`](./faro/) | `vektor-faro` (Faro v0.4.0, `33ecb43`) | `0001` dockerignore, `0002` schema, `0003` advisory lock, `0004` opt-out, `0005` Fila Instagram. |
+| [`faro/`](./faro/) | `vektor-faro` (Faro v0.4.0, `33ecb43`) | `0001` dockerignore, `0002` schema, `0003` advisory lock, `0004` opt-out, `0005` Fila Instagram, `0006` build Postgres, `0007` lead reviews, `0008` Rastro `perto` com cidade, `0009` prévia local sem Cloudflare, `0010` identidade visual em `lead_media`. |
 | [`sellbird/`](./sellbird/) | `vektor-sellbird` (v0.5.0) | `0001` eventos `email.sent`/`email.bounced`, `0002` `/healthz`; fora do compose da v1 (D14/D42). |

@@ -2,7 +2,7 @@
 
 Motor de prospecção para negócios locais: coleta e qualifica leads, extrai e vetoriza a marca, gera uma prévia de site, aborda por e-mail → WhatsApp → Instagram e fecha no checkout.
 
-Construído sobre o **Faro** (`joaovitormarquesdev/faro`) como core/painel, com um **sidecar** Node/TypeScript para o trabalho especializado. Deploy alvo: VPS Contabo (**Rocky Linux 9, 6 vCPU, 12 GB RAM, 200 GB NVMe**) + Cloudflare Edge.
+Construído sobre o **Faro** (`joaovitormarquesdev/faro`) como core/painel, com um **sidecar** Node/TypeScript para o trabalho especializado. Deploy alvo: VPS Contabo (**Rocky Linux 10, 6 vCPU, 12 GB RAM, 200 GB NVMe**) + Cloudflare Edge.
 
 ## Comece por aqui
 

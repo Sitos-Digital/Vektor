@@ -47,7 +47,8 @@ Rotas que o sidecar usa:
 | `GET /api/v1/lista-negra`, `POST /lista-negra/checar` | Lista negra e verificação de texto |
 | `GET/PATCH /api/v1/conversas/travas`, `POST /conversas/enviar`, `GET /conversas/novas` | WhatsApp com travas |
 | `POST /api/v1/cobrancas` | Link de pagamento (Mercado Pago, Stripe, Asaas, Pix) |
-| `GET /api/v1/custos`, `GET /api/v1/sites`, `GET /api/v1/clientes` | Custo, monitoramento e pós-venda |
+| `GET /api/v1/custos`, `GET /api/v1/clientes`, `GET/POST /api/v1/cobrancas` | Custo e pós-venda |
+| `POST /api/v1/sites/checar`, `PATCH/DELETE /api/v1/sites/:id` | Monitoramento dos sites (não há `GET /api/v1/sites`; a lista fica no painel `/sites`) |
 | `GET/POST /api/v1/fila-instagram`, `PATCH /fila-instagram/:id` | Fila assistida do Instagram (fork, D33) |
 | `GET /o/:token` | Opt-out público (fork, D40; sem Bearer) |
 

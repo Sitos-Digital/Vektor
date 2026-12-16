@@ -1,6 +1,6 @@
 > As fases abaixo estão detalhadas como specs executáveis em [`docs/tasks/`](./docs/tasks/). Este documento é a visão de estrutura e deploy. A integração com o Sellbird descrita aqui foi revista após inspecionar o repositório real — ver [`docs/analysis.md`](./docs/analysis.md).
 
-Para que você possa simplesmente rodar `git clone`, configurar o `.env` e subir tudo com um único comando na sua **VPS Contabo** (Rocky Linux 9, 6 vCPU, 12 GB RAM, 200 GB NVMe), a melhor estrutura é um **monorepo orquestrador** (ex.: `vektor`) que traz o **Faro** como fork vendorizado em `vendor/faro` (ref pinada em `forks.env`, patches em `patches/faro/`) ao lado do seu **Sidecar Orquestrador**, das suas **Skills (`SKILL.md`)** e do **`docker-compose.yml` unificado** (PostgreSQL 16, Faro, sidecar, Beszel e Uptime Kuma). O **Sellbird** fica em fork separado (`vektor-sellbird`) e **fora do compose da v1** (D14/D42).
+Para que você possa simplesmente rodar `git clone`, configurar o `.env` e subir tudo com um único comando na sua **VPS Contabo** (Rocky Linux 10, 6 vCPU, 12 GB RAM, 200 GB NVMe), a melhor estrutura é um **monorepo orquestrador** (ex.: `vektor`) que traz o **Faro** como fork vendorizado em `vendor/faro` (ref pinada em `forks.env`, patches em `patches/faro/`) ao lado do seu **Sidecar Orquestrador**, das suas **Skills (`SKILL.md`)** e do **`docker-compose.yml` unificado** (PostgreSQL 16, Faro, sidecar, Beszel e Uptime Kuma). O **Sellbird** fica em fork separado (`vektor-sellbird`) e **fora do compose da v1** (D14/D42).
 
 ---
 
@@ -29,9 +29,8 @@ vektor/
 │   ├── faro/
 │   └── sellbird/                 # opcional (CLONE_SELLBIRD=1)
 ├── skills/                       # Skills versionadas e sincronizadas com /api/v1/skills
-│   ├── vektor-gerador-site/
-│   │   ├── SKILL.md              # Layout, SVGs, monograma fallback e contratos por nicho
-│   │   └── contracts/            # Schemas JSON por segmento
+│   ├── ui-craft/                 # Tema, anti-slop, componentes e ux-checklist
+│   ├── lp-aida-high-conversion/  # Estrutura AIDA, copy e conversão
 │   └── vektor-copy-multicanal/
 │       └── SKILL.md              # AIDA, D0/F1/F2 -> WhatsApp D+9 -> Instagram, lista negra
 └── sidecar/                      # Motor especializado em Node.js / TypeScript
@@ -105,7 +104,7 @@ vektor/
 
 * **Objetivo:** Padronizar os prompts operacionais em `SKILL.md` versionados e conectar a fábrica de páginas e mensagens.
 * **Entregáveis:**
-1. Escrever `skills/vektor-gerador-site/SKILL.md` + contratos JSON por nicho (ex.: CRO para dentistas, cidade/bairro, SVGs e fotos aprovadas).
+1. Usar as skills `skills/ui-craft/` (tema, anti-slop, acessibilidade, responsividade e `references/ux-checklist.md`) e `skills/lp-aida-high-conversion/` na geração do site.
 2. Escrever `skills/vektor-copy-multicanal/SKILL.md` (AIDA, regras de cada toque `D0`, `F1`, `F2`, transição para WhatsApp no `D+9` e Instagram, respeitando a lista negra do Faro).
 3. Criar script de sincronização no startup do Sidecar que envia/atualiza os `SKILL.md` no Faro via `/api/v1/skills`.
 4. Implementar **`workers/site-builder.ts`** (gera HTML -> audita com Playwright/Vision respeitando o `chromium-lock.ts` -> publica prévia no Cloudflare Pages via Faro API).

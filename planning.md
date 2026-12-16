@@ -1,7 +1,7 @@
 # Arquitetura e Plano de Integração — Motor de Prospecção vektor (Core Faro + Stack Especializada)
 
 **Versão:** 3.0 (Topologia Híbrida sobre Faro)  
-**Infraestrutura Alvo:** VPS Contabo (Rocky Linux 9, 6 vCPU, 12 GB RAM, 200 GB NVMe) + Cloudflare Edge  
+**Infraestrutura Alvo:** VPS Contabo (Rocky Linux 10, 6 vCPU, 12 GB RAM, 200 GB NVMe) + Cloudflare Edge  
 **Núcleo Operacional:** `joaovitormarquesdev/faro` (Next.js 16, Prisma/PostgreSQL, API `/api/v1`, Baileys WhatsApp, Cloudflare Pages, Mercado Pago, Skills `SKILL.md`)
 
 ---
@@ -111,7 +111,7 @@ flowchart TD
 
 
 3. **Agente de Geração de Site (`SKILL.md`):**
-* Lê a skill `vektor-gerador-site` no Faro (`/api/v1/skills`) junto com o **contrato específico do nicho** (ex.: número de registro no **CRO** para dentistas, especialidades, cidade/bairro), os SVGs e as fotos aprovadas (`pessoas`, `local`, `produto_ou_servico`).
+* Lê as skills `ui-craft` (tema, anti-slop, acessibilidade, responsividade e `references/ux-checklist.md`) e `lp-aida-high-conversion` (estrutura, copy, prova social e conversão), junto com os SVGs e as fotos aprovadas (`pessoas`, `local`, `produto_ou_servico`).
 * Gera um HTML estático autocontido.
 
 
@@ -199,7 +199,7 @@ Adicionar no `prisma/schema.base.prisma` do Faro (e rodar `npm run db`) as estru
 ### Fase 4 — Cadastro das Skills (`SKILL.md`) e Agentes Especializados
 
 1. **Cadastrar as 2 Skills no Faro (`/api/v1/skills`):**
-* **`vektor-gerador-site`:** Define estrutura semântica HTML/CSS responsiva, regras de contraste, inserção de SVGs vetoriais (`logo`/`simbolo`) ou monograma, contrato de dados obrigatórios por nicho (ex.: CRO para odontologia) e proibição de inventar depoimentos ou dados falsos.
+* **`ui-craft` + `lp-aida-high-conversion`:** Definem tema visual, anti-slop, componentes/estados, acessibilidade, responsividade e `ux-checklist`, além da estrutura AIDA, copy, prova social e conversão; o prompt proíbe inventar depoimentos/dados, usar fotos de pessoas e reutiliza SVGs (`logo`/`simbolo`) ou monograma.
 * **`vektor-copy-multicanal`:** Define estrutura AIDA (dor visível/invisível -> prova/prévia -> CTA de baixo atrito), regras específicas por canal (`E-mail D0/F1/F2`, `WhatsApp D+9`, `Instagram DM`) e consulta obrigatória ao histórico de tentativas anteriores.
 
 

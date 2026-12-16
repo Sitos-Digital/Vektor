@@ -239,7 +239,7 @@ index 0000000..8a9be1e
 + * O sidecar replica esta chave em `sidecar/src/lib/chromium-lock.ts`.
 + * Mudar a chave aqui exige mudar lá.
 + */
-+export const CHROMIUM_LOCK_KEY = 0x56454b54; // "VEKT" — 1448565588
++export const CHROMIUM_LOCK_KEY = 0x56454b54; // "VEKT" — 1447381844
 +
 +const TIMEOUT_PADRAO_MS = 15 * 60_000;
 +

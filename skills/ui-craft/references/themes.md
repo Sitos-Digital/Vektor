@@ -24,6 +24,8 @@ Se o usuário pedir uma tela ou componente sem especificar identidade ou tema, *
 
 ## Fase 1: Seleção e Indicação do Tema Visual por Cenário e Movimento
 
+**Regra obrigatória de geração automática (Vektor):** antes de gerar o HTML de um site/prévia, o sistema deve selecionar explicitamente **um tema** desta lista com base nos dados do lead (categoria/nicho, nome/posicionamento, nota e avaliações, público e mídia disponível) e registrar a escolha; nunca usar um tema fixo para todos os leads. A seleção deve vir antes da geração e o HTML deve declarar o tema escolhido (`data-theme="<tema>"`). `SITE_TEMA` no `.env` serve apenas como fallback quando não houver regra/categoria identificada.
+
 Use o mapa abaixo para **sugerir** ao usuário o tema ideal de acordo com o contexto do projeto e explicar o papel das animações e transições. A escolha final é sempre do usuário — nunca aplique um tema apenas porque o contexto "combina".
 
 ### Grupo A — Clássicos & Sistemas de Produto

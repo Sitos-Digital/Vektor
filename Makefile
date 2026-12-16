@@ -2,7 +2,7 @@ SHELL := /bin/bash
 COMPOSE ?= docker compose
 .DEFAULT_GOAL := help
 
-.PHONY: help setup deploy up up-proxy up-monitoring down restart recreate build pull ps logs logs-faro logs-sidecar migrate shell psql health backup restore test-restore patch update-forks fork-sellbird install-cron notify config
+.PHONY: help setup deploy up up-proxy up-monitoring down restart recreate build pull ps logs logs-faro logs-sidecar migrate shell psql health backup restore test-restore test-fase-1 test-fase-2 test-fase-3 test-fase-4 test-fase-5 test-fase-6 test-fase-7 test-fases patch update-forks fork-sellbird install-cron notify config
 
 help: ## Lista os comandos
 	@echo "vektor — comandos de deploy"
@@ -16,6 +16,8 @@ help: ## Lista os comandos
 	@echo "  make backup          dump do Postgres + volumes, envia ao R2 se configurado"
 	@echo "  make restore FILE=backups/postgres-....dump [--volumes]"
 	@echo "  make test-restore    restaura o último dump em banco temporário"
+	@echo "  make test-fase-N     testa a Fase N e todas as anteriores (N=1..7)"
+	@echo "  make test-fases      testa todas as fases em sequência (equivale à Fase 7)"
 	@echo "  make migrate         aplica o schema do Prisma no Postgres"
 	@echo "  make update-forks    atualiza vendor/ para os refs de forks.env e reaplica patches"
 	@echo "  make install-cron    agenda o backup diário"
@@ -88,6 +90,30 @@ restore: ## Restaura um dump: make restore FILE=backups/postgres-....dump [ARGS=
 
 test-restore: ## Restaura o último dump em banco temporário e valida
 	bash scripts/test-restore.sh "$(FILE)"
+
+test-fase-1: ## Fase 1: extração de leads (e stack básica no ar)
+	bash scripts/test-fase-01.sh
+
+test-fase-2: ## Fase 2: enriquecimento (e antes a Fase 1)
+	bash scripts/test-fase-02.sh
+
+test-fase-3: ## Fase 3: geração do site (e antes as Fases 1 e 2)
+	bash scripts/test-fase-03.sh
+
+test-fase-4: ## Fase 4: copy de prospecção (e antes as Fases 1 a 3)
+	bash scripts/test-fase-04.sh
+
+test-fase-5: ## Fase 5: envio de e-mail/WhatsApp com mock e email catcher (antes 1 a 4)
+	bash scripts/test-fase-05.sh
+
+test-fase-6: ## Fase 6: handler de resposta e notificação (antes 1 a 5)
+	bash scripts/test-fase-06.sh
+
+test-fase-7: ## Fase 7: métricas e monitoramento (antes 1 a 6)
+	bash scripts/test-fase-07.sh
+
+test-fases: ## Roda todos os testes por fase em sequência (1 a 7)
+	bash scripts/test-fase-07.sh
 
 patch: ## Reaplica os patches do fork Faro
 	bash scripts/apply-patches.sh faro

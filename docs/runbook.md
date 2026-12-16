@@ -182,6 +182,48 @@ docker compose logs --tail=200 sistema
 5. `make up`, `make health`, escaneie o QR se a sessão expirou.
 6. Rode um lead de teste e confirme o checkout em modo seguro.
 
+## Testes por fase
+
+Cada fase tem um script próprio em `scripts/test-fase-0N.sh`. Rodar a fase N
+**sempre executa antes as fases 1..N-1** e para no primeiro pré-requisito
+reprovado; não existe atalho para pular etapa.
+
+```bash
+make test-fase-1   # Fase 1 — extração de leads (Thompson, coleta, quarentena, dedupe)
+make test-fase-2   # Fase 1 + Fase 2 — enriquecimento (OpenSERP, score, hard-stop, Apollo/SMTP)
+make test-fase-3   # Fases 1..2 + Fase 3 — geração do site (skills, mídia, lock, prévia)
+make test-fase-4   # Fases 1..3 + Fase 4 — copy por canal (dados do lead, histórico, lista negra)
+make test-fase-5   # Fases 1..4 + Fase 5 — envio de e-mail/WhatsApp (mock + email catcher)
+make test-fase-6   # Fases 1..5 + Fase 6 — handler de resposta e notificação (mocks)
+make test-fase-7   # Fases 1..6 + Fase 7 — métricas e monitoramento
+make test-fases    # equivalente à Fase 7 (todas em sequência)
+```
+
+Os scripts rodam na VPS com a stack no ar (`make up`) e exigem `.env` e
+`vendor/faro`. Eles criam registros temporários com prefixo `Teste Fase` e os
+removem ao final. A Fase 3 abre a prévia publicada com Playwright sob o
+advisory lock do Chromium (use `VEKTOR_TESTE_PULAR_PLAYWRIGHT=1` para pular).
+As Fases 5 e 6 usam mock HTTP do Faro e um catcher SMTP em memória; a Fase 6
+também usa um banco temporário e captura o Telegram sem chamar a API real. A
+Fase 6 só envia mensagem real no Telegram com `VEKTOR_TESTE_TELEGRAM=1`.
+Para depurar o encadeamento, cada script aceita `VEKTOR_TESTE_SEM_DEPS=1`
+(uso interno; não use para considerar uma fase aprovada sozinha).
+
+### Windows 11 (PowerShell)
+
+No Windows 11, com Docker Desktop (containers Linux) e a stack no ar, use a
+versão auxiliar em `scripts/win/` — não exige `make` nem Bash para testar:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\win\test-fase-01.ps1
+# ... até test-fase-07.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\win\test-fases.ps1
+```
+
+Cada `test-fase-0N.ps1` também executa antes as fases 1..N-1. Detalhes e flags
+em `scripts/win/README.md`. O `make setup`/backup/restore continua em Bash
+(Git Bash/WSL ou Docker Compose v2 no Windows).
+
 ## Rotina semanal
 
 - [ ] `make backup` + conferir o objeto no R2.

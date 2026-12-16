@@ -137,6 +137,7 @@ Estruture a página para alta conversão **sempre respeitando a identidade visua
   1. **O que é:** via **eyebrow** e **headline**.
   2. **Para quem é (e como):** via **subheadline**.
   3. **CTA:** ação clara e direta (WhatsApp e/ou formulário).
+- **Imagem obrigatória na Hero:** a seção Hero deve ter uma imagem visual real do negócio (foto aprovada do profissional/produto/local ou `{{logo_svg}}`/símbolo; sem foto disponível, use o logo/monograma `{{iniciais}}` em destaque). Nunca entregue Hero só com texto, imagem quebrada ou placeholder; respeite a proibição de fotos de pessoas (`pessoas`).
 - **Faixa de 3 Provas logo abaixo do Hero:**
   - Logo na sequência do Hero (visível na borda inferior da dobra inicial), exibir **exatamente 3 provas** com **números comprovadamente verdadeiros** e **a fonte em letra pequena** logo abaixo/ao lado de cada dado.
   - Proibido usar números genéricos ou inflados sem comprovação (nada de *"mais de 10 mil clientes"*).
@@ -154,6 +155,7 @@ Toda landing page deve seguir a progressão **Atenção → Interesse → Desejo
    - **Headline (H1):** **uma única promessa** em uma frase, o que muda para a pessoa, **sem adjetivos**.
    - **Subheadline:** **o ICP e o como**, em **até 20 palavras**, nível de leitura de **12 anos**.
    - **CTA principal:** ação direta via WhatsApp (`https://wa.me/...?text=...`) e/ou formulário.
+   - **Imagem:** imagem real aprovada (profissional/produto/local) ou logo/símbolo/monograma visível — obrigatória na Hero.
 3. **Faixa de 3 Provas (logo abaixo do Hero):**
    - 3 blocos com **números comprovadamente verdadeiros** (dados próprios primeiro; dados de mercado com fonte ao lado) e **fonte em letra pequena**.
 
@@ -162,6 +164,7 @@ Toda landing page deve seguir a progressão **Atenção → Interesse → Desejo
    - Explica de forma clara e simples o que é a solução/oferta, para qual momento/cenário se aplica e como funciona na prática.
 5. **Seção "Benefícios" (obrigatória — benefícios, não características):**
    - Apresenta **3 ou 4 benefícios da vitrine** (nunca dez), traduzidos diretamente para a **dor** e o ganho real de quem compra, acompanhados de CTA contextual no WhatsApp quando aplicável.
+   - **Imagens:** quando existirem fotos reais aprovadas, cada benefício/bloco deve ter uma imagem real (sem placeholder/imagem quebrada e sem fotos de pessoas `pessoas`). Quando **não existirem fotos reais**, **não adicione imagens na seção Benefícios** (sem `<img>`, ícones ilustrativos, logo ou SVG decorativo nessa seção); use apenas tipografia, bordas e espaçamento.
 6. **Diferenciais:**
    - O que só a marca/oferta entrega, passando pelo teste de não poder ser escrito pelo concorrente.
 
@@ -183,10 +186,13 @@ Toda landing page deve seguir a progressão **Atenção → Interesse → Desejo
 
 ## 9. Regras de Copywriting e CTAs
 
-1. **Uma promessa por headline, sem adjetivos:** Nunca acumular múltiplas promessas nem usar adjetivos promocionais vazios na headline.
-2. **Subheadline curta e acessível:** Até 20 palavras, mostrando ICP e como funciona, com nível de leitura de 12 anos.
-3. **Números com fonte e sem invenção:** Dados próprios primeiro; dados de mercado sempre com fonte ao lado; nunca inventar dados, pessoas, avaliações ou identidade visual.
-4. **Mensagens de WhatsApp contextualizadas:** Gerar links `https://wa.me/...?text=...` coerentes com a oferta e a dúvida do visitante.
+1. **Metodologia AIDA obrigatória:** toda página deve percorrer Atenção → Interesse → Desejo → Ação, com hero/eyebrow/headline/subheadline/CTA, seção “O que é”, Benefícios, provas reais, responsável, avaliações, FAQ e bloco final de conversão. A copy passa por auditoria automática de AIDA antes de publicar.
+2. **Estratégias de copywriting:** promessa única e verificável; clareza para leitor de 12 anos; benefícios (não características) ligados à dor e ao ganho real; especificidade com números e fontes reais; prova social real e específica; CTAs com verbo de ação e baixo atrito; objeções quebradas no FAQ; escaneabilidade (parágrafos curtos, subtítulos claros); consistência de tom; sem clichês, adjetivos vazios, superlativos, urgência falsa, promessas ou dados inventados.
+3. **Uma promessa por headline, sem adjetivos:** Nunca acumular múltiplas promessas nem usar adjetivos promocionais vazios na headline.
+4. **Subheadline curta e acessível:** Até 20 palavras, mostrando ICP e como funciona, com nível de leitura de 12 anos.
+5. **Números com fonte e sem invenção:** Dados próprios primeiro; dados de mercado sempre com fonte ao lado; nunca inventar dados, pessoas, avaliações ou identidade visual.
+6. **Mensagens de WhatsApp contextualizadas:** Gerar links `https://wa.me/...?text=...` coerentes com a oferta e a dúvida do visitante.
+7. **Auditoria de copy:** toda geração de site/prévia deve passar por auditoria automática de copy (metodologia AIDA + estratégias acima) além das auditorias de código/UX e visual; reprovada, não publica.
 
 ---
 
@@ -198,3 +204,4 @@ Toda landing page deve seguir a progressão **Atenção → Interesse → Desejo
 - [ ] A **Headline** tem **uma única promessa**, sem adjetivos, e a **Subheadline** traz **ICP + como** em **até 20 palavras** (nível de leitura de 12 anos)?
 - [ ] Logo abaixo do Hero há uma **faixa de 3 provas** com **números comprovadamente verdadeiros** e **fonte em letra pequena** (sem números inflados/genéricos)?
 - [ ] Estão presentes as seções obrigatórias: **O que é**, **Benefícios (não características)** e **Quem entrega / Responsável**, além de **CTA de WhatsApp / formulário** e **zero invenção** de dados, pessoas, avaliações ou identidade visual?
+- [ ] A **Hero** contém imagem real (profissional/produto/local) ou logo/símbolo/monograma visível; a seção **Benefícios** contém imagens em todos os blocos somente quando há fotos reais aprovadas e, sem fotos reais, não contém imagens (sem placeholders, ícones ilustrativos, logo ou SVG decorativo; sem fotos de pessoas)?

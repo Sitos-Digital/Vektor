@@ -1,0 +1,21 @@
+diff --git a/servicos/rastro/src/collector.ts b/servicos/rastro/src/collector.ts
+index 2260b79..4838ca8 100644
+--- a/servicos/rastro/src/collector.ts
++++ b/servicos/rastro/src/collector.ts
+@@ -107,8 +107,15 @@ export async function collectPlaces(input: CollectInput): Promise<MapsLead[]> {
+ 
+   try {
+     const p = input.perto;
++    // Com `perto`, o Maps aberto só com o termo (ex.: "estetica") devolve a
++    // vitrine da região inteira (cidades vizinhas fora do raio). Incluir a
++    // cidade no texto ancora a busca no município; o filtro `dentro(p)` segue
++    // limitando ao raio. O fallback "N km de ..." do Faro não entra no texto.
++    const termoPerto = p && input.cidade && !/^\d+\s*km de\s/i.test(input.cidade)
++      ? `${input.termo} em ${input.cidade}`
++      : input.termo;
+     const url = p
+-      ? `https://www.google.com/maps/search/${encodeURIComponent(input.termo)}/@${p.lat},${p.lng},${zoomDoRaio(p.raioKm)}z?hl=pt-BR`
++      ? `https://www.google.com/maps/search/${encodeURIComponent(termoPerto)}/@${p.lat},${p.lng},${zoomDoRaio(p.raioKm)}z?hl=pt-BR`
+       : `https://www.google.com/maps/search/${encodeURIComponent(`${input.termo} em ${input.cidade}`)}?hl=pt-BR`;
+     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
+     await acceptNormalConsent(page);

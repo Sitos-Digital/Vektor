@@ -1,0 +1,23 @@
+diff --git a/src/lib/cloudflare-pages.ts b/src/lib/cloudflare-pages.ts
+index 7b04c55..d7ec3ae 100644
+--- a/src/lib/cloudflare-pages.ts
++++ b/src/lib/cloudflare-pages.ts
+@@ -123,7 +123,17 @@ async function pixelDeVisita(slug: string) {
+ /** Publica (ou republica) uma prévia no Cloudflare Pages e guarda o endereço. */
+ export async function publicarPrevia(previaId: string): Promise<{ link: string }> {
+   const cfg = await configPages();
+-  if (!cfg) throw new CloudflareErro("Ligue o Cloudflare Pages em Conexões → Publicação.");
++  if (!cfg) {
++    // Sem Cloudflare Pages (ex.: instalação local de homologação), a prévia fica
++    // no ar pelo próprio Faro em /p/:slug, com noindex e expiração do banco.
++    const p = await db.previa.findUnique({ where: { id: previaId }, select: { id: true, slug: true } });
++    if (!p) throw new CloudflareErro("Prévia não encontrada.");
++    const html = await renderizarPrevia(p.slug, false);
++    if (html === null || html === "expirada") throw new CloudflareErro("Essa prévia está expirada ou descartada: gere outra para publicar.");
++    const link = `${await enderecoPublico()}/p/${p.slug}`;
++    await db.previa.update({ where: { id: p.id }, data: { linkPublico: link, publicadaEm: new Date() } });
++    return { link };
++  }
+   const p = await db.previa.findUnique({ where: { id: previaId }, select: { id: true, slug: true, negocio: { select: { nome: true } } } });
+   if (!p) throw new CloudflareErro("Prévia não encontrada.");
+   const html = await renderizarPrevia(p.slug, false);

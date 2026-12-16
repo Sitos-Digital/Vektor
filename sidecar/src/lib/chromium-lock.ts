@@ -6,7 +6,7 @@ import { Client } from "pg";
  * após RASTRO_IDLE_CLOSE_MS ocioso. Toda auditoria Playwright do sidecar
  * precisa adquirir esta chave antes de abrir o Chromium.
  */
-export const CHROMIUM_LOCK_KEY = 0x56454b54; // "VEKT" — 1448565588
+export const CHROMIUM_LOCK_KEY = 0x56454b54; // "VEKT" — 1447381844
 
 export type LockChromium = {
   release: () => Promise<void>;

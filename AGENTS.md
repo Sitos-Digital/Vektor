@@ -7,11 +7,11 @@ Motor de prospecção: encontra negócios locais sem site, gera uma prévia do s
 - Documentação + **esqueleto de deploy** da Fase 1: `docker-compose.yml`, `Makefile`, `scripts/`, `deploy/Caddyfile`, `forks.env`, `patches/` e `sidecar/` (Node/TS strict com `/health`).
 - **Patches prontos** em `patches/faro/`: schema estendido, advisory lock do rastro, opt-out público e Fila Instagram; em `patches/sellbird/`: eventos `email.sent`/`email.bounced` e `/healthz`. Todos aplicáveis no commit pinado por `make setup`.
 - O **sidecar já tem** `workers/` (expansion, enrichment, media-svg, site-builder, cadence, maintenance), `lib/` (Faro, LLM, score, fila, lock, copy, auditoria) e `mail/smtp-imap.ts`. Ainda **não houve homologação ponta a ponta** com APIs reais, SMTP/IMAP, Playwright e Postgres; trate o código como implementação inicial, não como fase concluída.
-- `skills/` contém os contratos iniciais (`estetica`, `odontologia`) e a skill de copy; o site-builder e a cadência os leem do repo.
+- `skills/` contém `ui-craft` e `lp-aida-high-conversion` (geração do site, incluindo `references/ux-checklist.md`) e `vektor-copy-multicanal` (cadência); o site-builder e a cadência as leem do repo.
 - `vendor/` é gerado por `make setup` e **não é comitado**. O compose estende `vendor/faro/docker-compose.yml`; não reescreva os serviços do Faro no compose raiz.
 - O **Faro já existe e é público** (`joaovitormarquesdev/faro`, v0.4.0, commit `33ecb43`, AGPL-3.0). O contrato real foi verificado e está em `docs/faro.md` — use-o em vez de supor endpoints.
 - O **Sellbird também existe** (`ethanplusai/sellbird`, AGPL-3.0, Python). Fica em fork separado (`vektor-sellbird`) e **fora do compose da v1** (D14/D42); ver `docs/analysis.md`.
-- VPS de referência: **Rocky Linux 9, 6 vCPU, 12 GB RAM, 200 GB NVMe, swap 4 GB**. A infraestrutura ainda **não foi homologada em VPS real** (primeiro `make up`, schema no Postgres, RAM e restore cronometrado). Não marque a Fase 1 como concluída sem esses testes.
+- VPS de referência: **Rocky Linux 10, 6 vCPU, 12 GB RAM, 200 GB NVMe, swap 4 GB**. A infraestrutura ainda **não foi homologada em VPS real** (primeiro `make up`, schema no Postgres, RAM e restore cronometrado). Não marque a Fase 1 como concluída sem esses testes.
 
 ## Regra de ouro: reutilize o Faro
 

@@ -67,6 +67,7 @@ export type LeadMediaRow = {
   categoria: string;
   urlOriginal: string | null;
   svgOtimizado: string | null;
+  identidade: string | null;
   confianca: number | null;
   aprovado: boolean;
 };
@@ -256,10 +257,14 @@ export async function atualizarTouch(
 export async function mediaDoNegocio(negocioId: string): Promise<LeadMediaRow[]> {
   return query<LeadMediaRow>(
     `select id, negocio_id as "negocioId", origem, categoria, url_original as "urlOriginal",
-            svg_otimizado as "svgOtimizado", confianca, aprovado
+            svg_otimizado as "svgOtimizado", identidade, confianca, aprovado
      from lead_media where negocio_id = $1 order by criado_em asc`,
     [negocioId],
   );
+}
+
+export async function atualizarIdentidadeMedia(id: string, identidade: string): Promise<void> {
+  await query(`update lead_media set identidade = $2 where id = $1`, [id, identidade]);
 }
 
 export async function inserirMedia(dados: {
@@ -268,13 +273,14 @@ export async function inserirMedia(dados: {
   categoria: string;
   urlOriginal: string;
   svgOtimizado?: string | null;
+  identidade?: string | null;
   confianca?: number | null;
   aprovado?: boolean;
 }): Promise<void> {
   await query(
-    `insert into lead_media (id, negocio_id, origem, categoria, url_original, svg_otimizado, confianca, aprovado)
-     values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [randomUUID(), dados.negocioId, dados.origem, dados.categoria, dados.urlOriginal, dados.svgOtimizado ?? null, dados.confianca ?? null, dados.aprovado ?? true],
+    `insert into lead_media (id, negocio_id, origem, categoria, url_original, svg_otimizado, identidade, confianca, aprovado)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [randomUUID(), dados.negocioId, dados.origem, dados.categoria, dados.urlOriginal, dados.svgOtimizado ?? null, dados.identidade ?? null, dados.confianca ?? null, dados.aprovado ?? true],
   );
 }
 

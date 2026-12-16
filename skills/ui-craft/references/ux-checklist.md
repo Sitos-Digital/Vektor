@@ -82,6 +82,7 @@ Teste forçando cada estado (rede lenta, filtro sem resultado, falha de requisi�
 
 ## Landing pages
 - Acima da dobra: proposta de valor clara, prova ou contexto, CTA.
+- Hero com imagem visual real do negócio (profissional/produto/local ou logo/símbolo/monograma); seção de Benefícios com imagens em todos os blocos somente quando houver fotos reais aprovadas — sem fotos reais, não adicionar imagens nessa seção; nunca placeholder ou imagem quebrada.
 - Prova social real e específica (nome, cargo, resultado) ou nenhuma.
 - Preços: mostre o que está incluso, destaque um plano com critério, diga o que acontece no fim do período grátis.
 - FAQ para objeções reais; CTA repetido no fim.

@@ -1,4 +1,5 @@
 import {
+  atualizarIdentidadeMedia,
   claimPorSubestado,
   inserirMedia,
   mediaDoNegocio,
@@ -13,6 +14,7 @@ import { imagemParaLlm } from "../lib/clients/image.js";
 import { fotosDoPlaces } from "../lib/clients/places.js";
 import { vetorizarImagem } from "../lib/clients/vectorize.js";
 import { extrairDoGoogleMaps } from "../lib/clients/google-maps-playwright.js";
+import { extrairIdentidadeVisual } from "../lib/clients/visual-identity.js";
 import { reviewsDoNegocio, salvarReviews } from "../lib/reviews.js";
 
 async function coletar(negocio: NegocioRow): Promise<Record<string, unknown>> {
@@ -37,6 +39,20 @@ async function coletar(negocio: NegocioRow): Promise<Record<string, unknown>> {
   }
 
   if (existentes.length) {
+    // Backfill: logos/símbolos antigos ainda sem identidade visual extraída.
+    for (const m of existentes) {
+      if (!["logo", "simbolo"].includes(m.categoria) || !m.aprovado || m.identidade || !m.urlOriginal) continue;
+      const idv = await extrairIdentidadeVisual(
+        m.urlOriginal,
+        `${negocio.nome}, ${negocio.categoria ?? "negócio local"}`,
+        negocio.id,
+        m.svgOtimizado,
+        m.categoria === "simbolo" ? "simbolo" : "logo",
+      );
+      if (!idv) continue;
+      await atualizarIdentidadeMedia(m.id, JSON.stringify(idv)).catch(() => undefined);
+      log.info("media.identidade_visual", { leadId: negocio.id, mediaId: m.id, cores: idv.cores.paleta, formas: idv.formas.estilo, tipografia: idv.tipografia.estilo });
+    }
     await faro.patchNegocio(negocio.id, { subestado: "midia_pronta" });
     return { leadId: negocio.id, pulou: "midia_ja_coletada", total: existentes.length, fotosMaps: fotosMaps.length };
   }
@@ -62,9 +78,21 @@ async function coletar(negocio: NegocioRow): Promise<Record<string, unknown>> {
       const dataUrl = await imagemParaLlm(url);
       const classificacao = await classificarImagem(dataUrl, `${negocio.nome}, ${negocio.categoria ?? "negócio local"}`, negocio.id);
       let svg: string | null = null;
+      let identidade: string | null = null;
       if (classificacao.categoria === "logo" || classificacao.categoria === "simbolo") {
         svg = await vetorizarImagem(url);
         if (svg) vetorizadas += 1;
+        const idv = await extrairIdentidadeVisual(
+          dataUrl,
+          `${negocio.nome}, ${negocio.categoria ?? "negócio local"}`,
+          negocio.id,
+          svg,
+          classificacao.categoria === "simbolo" ? "simbolo" : "logo",
+        );
+        if (idv) {
+          identidade = JSON.stringify(idv);
+          log.info("media.identidade_visual", { leadId: negocio.id, cores: idv.cores.paleta, formas: idv.formas.estilo, tipografia: idv.tipografia.estilo });
+        }
       }
       const urlParaSalvar = (origem === "instagram" || origem === "google_maps") && /^https?:\/\//i.test(url) ? url : dataUrl;
       await inserirMedia({
@@ -73,6 +101,7 @@ async function coletar(negocio: NegocioRow): Promise<Record<string, unknown>> {
         categoria: classificacao.categoria,
         urlOriginal: urlParaSalvar,
         svgOtimizado: svg,
+        identidade,
         confianca: classificacao.confianca,
         aprovado: classificacao.categoria !== "pessoas",
       });
